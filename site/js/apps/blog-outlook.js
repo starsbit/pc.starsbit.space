@@ -2,6 +2,7 @@
 import { renderMarkdownToFragment } from '../markdown.js';
 import { getPrefs, markBlogPostRead } from '../store.js';
 import { playClick } from '../sound.js';
+import { createFavoriteControl } from '../favorites.js';
 
 export function createBlogOutlookApp() {
   return {
@@ -255,6 +256,8 @@ export function createBlogOutlookApp() {
           tagLine.append(strong, tagWrap);
           previewMeta.appendChild(tagLine);
         }
+
+        previewMeta.appendChild(createFavoriteControl('blog', post.id));
 
         previewArticle.replaceChildren();
         const loading = document.createElement('p');

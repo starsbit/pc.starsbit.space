@@ -1,6 +1,7 @@
 // Internet Explorer 6 hosting the live StarBook Guestbook (/api/guestbook) with text + doodles.
 import { AVATAR_LIST, MOOD_LIST, createAvatarElement } from '../avatars.js';
 import { on } from '../store.js';
+import { createFavoriteControl } from '../favorites.js';
 import { playBalloon, playClick, playError } from '../sound.js';
 
 const PAGE_SIZE = 10;
@@ -511,6 +512,10 @@ export function createGuestbookIEApp() {
               body.appendChild(img);
             }
 
+            body.appendChild(createFavoriteControl('guestbook', entry.id, {
+              favorite_count: entry.favorite_count ?? 0,
+              favorited: Boolean(entry.favorited),
+            }));
             card.append(avBox, body);
             entriesList.appendChild(card);
           }

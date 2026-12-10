@@ -23,6 +23,12 @@ CREATE TABLE IF NOT EXISTS guestbook_entries (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_guestbook_id_desc ON guestbook_entries(id DESC);
+CREATE TABLE IF NOT EXISTS favorites (
+    kind TEXT NOT NULL CHECK (kind IN ('guestbook', 'blog')),
+    post_id TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    PRIMARY KEY (kind, post_id, visitor)
+);
 CREATE TABLE IF NOT EXISTS site_stats (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     visits INTEGER NOT NULL DEFAULT 0 CHECK (visits >= 0)
@@ -98,7 +104,7 @@ class GuestbookStore:
             "created_at": row[7],
         }
 
-    def list_entries(self, limit: int = 20, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
+    def list_entries(self, limit: int = 20, offset: int = 0, visitor: str = "") -> tuple[list[dict[str, Any]], int]:
         """Return paginated guestbook entries ordered newest-first alongside total count."""
         with self._lock:
             assert self._conn is not None
@@ -113,7 +119,10 @@ class GuestbookStore:
                 """,
                 (limit, offset),
             ).fetchall()
-            return [self._row_to_dict(row) for row in rows], total
+            entries = [self._row_to_dict(row) for row in rows]
+            for entry in entries:
+                entry.update(self._favorite_summary_locked("guestbook", str(entry["id"]), visitor))
+            return entries, total
 
     def create_entry(
         self,
@@ -163,8 +172,50 @@ class GuestbookStore:
                 "DELETE FROM guestbook_entries WHERE id = ?",
                 (entry_id,),
             )
+            removed = cursor.rowcount > 0
+            self._conn.execute(
+                "DELETE FROM favorites WHERE kind = 'guestbook' AND post_id = ?", (str(entry_id),),
+            )
             self._conn.commit()
-            return cursor.rowcount > 0
+            return removed
+
+    def _favorite_summary_locked(self, kind: str, post_id: str, visitor: str) -> dict[str, Any]:
+        assert self._conn is not None
+        row = self._conn.execute(
+            "SELECT COUNT(*), COALESCE(MAX(visitor = ?), 0) FROM favorites WHERE kind = ? AND post_id = ?",
+            (visitor, kind, post_id),
+        ).fetchone()
+        return {"favorite_count": int(row[0]), "favorited": bool(row[1])}
+
+    def favorite_summary(self, kind: str, post_id: str, visitor: str) -> Optional[dict[str, Any]]:
+        with self._lock:
+            assert self._conn is not None
+            if kind == "guestbook" and not self._conn.execute(
+                "SELECT 1 FROM guestbook_entries WHERE id = ?", (post_id,),
+            ).fetchone():
+                return None
+            return self._favorite_summary_locked(kind, post_id, visitor)
+
+    def set_favorite(self, kind: str, post_id: str, visitor: str, favorited: bool) -> Optional[dict[str, Any]]:
+        """Set desired state atomically; duplicate requests cannot inflate counts."""
+        with self._lock:
+            assert self._conn is not None
+            if kind == "guestbook" and not self._conn.execute(
+                "SELECT 1 FROM guestbook_entries WHERE id = ?", (post_id,),
+            ).fetchone():
+                return None
+            with self._conn:
+                if favorited:
+                    self._conn.execute(
+                        "INSERT OR IGNORE INTO favorites (kind, post_id, visitor) VALUES (?, ?, ?)",
+                        (kind, post_id, visitor),
+                    )
+                else:
+                    self._conn.execute(
+                        "DELETE FROM favorites WHERE kind = ? AND post_id = ? AND visitor = ?",
+                        (kind, post_id, visitor),
+                    )
+            return self._favorite_summary_locked(kind, post_id, visitor)
 
     def visit_count(self, *, increment: bool = False) -> int:
         """Read or atomically increment the shared page-visit counter."""

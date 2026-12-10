@@ -574,6 +574,106 @@ class TestServerAPI(unittest.TestCase):
         )
         self.assertEqual(oversized_status, 413)
 
+    def _favorite_blog(self) -> tuple[str, str]:
+        blog_dir = self.static_dir / "content/blog"
+        blog_dir.mkdir(parents=True, exist_ok=True)
+        (blog_dir / "index.json").write_text(json.dumps({"posts": [{"id": "hello"}]}))
+        path = "/api/favorites?kind=blog&post_id=hello"
+        status, headers, raw = self.harness.request("GET", path)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw), {"favorite_count": 0, "favorited": False})
+        self.assertIn("HttpOnly", headers["set-cookie"])
+        self.assertIn("SameSite=Lax", headers["set-cookie"])
+        self.assertEqual(headers["cache-control"], "no-store")
+        return path, headers["set-cookie"].split(";", 1)[0]
+
+    def test_public_favorites_idempotence_concurrency_and_persistence(self) -> None:
+        path, cookie = self._favorite_blog()
+        payload = {"kind": "blog", "post_id": "hello", "favorited": True}
+        headers = {"Cookie": cookie}
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: self.harness.post_json(
+                "/api/favorites", payload, headers=headers,
+            ), range(12)))
+        self.assertTrue(all(result[0] == 200 and result[2] == {
+            "favorite_count": 1, "favorited": True,
+        } for result in results))
+        _, other_headers, other_raw = self.harness.request("GET", path)
+        self.assertEqual(json.loads(other_raw), {"favorite_count": 1, "favorited": False})
+        other_cookie = other_headers["set-cookie"].split(";", 1)[0]
+        _, _, data = self.harness.post_json("/api/favorites", payload, headers={"Cookie": other_cookie})
+        self.assertEqual(data, {"favorite_count": 2, "favorited": True})
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir)
+        status, _, raw = self.harness.request("GET", path, headers=headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw), {"favorite_count": 2, "favorited": True})
+        payload["favorited"] = False
+        for _ in range(2):
+            status, _, data = self.harness.post_json("/api/favorites", payload, headers=headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(data, {"favorite_count": 1, "favorited": False})
+
+    def test_guestbook_favorites_listing_and_deletion(self) -> None:
+        _, _, data = self.harness.post_json("/api/guestbook", {"author": "Visitor", "message": "Hello"})
+        entry_id = str(data["entry"]["id"])
+        _, headers, raw = self.harness.request("GET", "/api/guestbook")
+        cookie = headers["set-cookie"].split(";", 1)[0]
+        self.assertEqual(json.loads(raw)["entries"][0]["favorite_count"], 0)
+        payload = {"kind": "guestbook", "post_id": entry_id, "favorited": True}
+        status, _, data = self.harness.post_json("/api/favorites", payload, headers={"Cookie": cookie})
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"favorite_count": 1, "favorited": True})
+        _, _, raw = self.harness.request("GET", "/api/guestbook", headers={"Cookie": cookie})
+        entry = json.loads(raw)["entries"][0]
+        self.assertEqual(entry["favorite_count"], 1)
+        self.assertTrue(entry["favorited"])
+        self.harness.store.delete_entry(int(entry_id))
+        self.assertEqual(self.harness.post_json("/api/favorites", payload, headers={"Cookie": cookie})[0], 404)
+        self.assertEqual(self.harness.store._conn.execute("SELECT COUNT(*) FROM favorites").fetchone()[0], 0)
+
+    def test_favorites_validation_and_cookie_requirement(self) -> None:
+        path, cookie = self._favorite_blog()
+        payload = {"kind": "blog", "post_id": "hello", "favorited": True}
+        status, headers, _ = self.harness.post_json("/api/favorites", payload)
+        self.assertEqual(status, 409)
+        self.assertIn("set-cookie", headers)
+        for malformed in ([], {}, {**payload, "favorited": 1}, {**payload, "favorited": "true"}):
+            self.assertEqual(self.harness.post_json("/api/favorites", malformed)[0], 400)
+        for target in (
+            {"kind": "unknown", "post_id": "hello"},
+            {"kind": "blog", "post_id": "missing"},
+            {"kind": "guestbook", "post_id": "99999999999999999999999"},
+            {"kind": "guestbook", "post_id": "1"},
+            {"kind": "blog", "post_id": ["hello"]},
+        ):
+            self.assertEqual(self.harness.post_json("/api/favorites", {**payload, **target}, headers={"Cookie": cookie})[0], 404)
+        for headers in ({"Origin": "https://elsewhere.example"}, {"Origin": "https://["}, {"Sec-Fetch-Site": "cross-site"}):
+            self.assertEqual(self.harness.post_json("/api/favorites", payload, headers={**headers, "Cookie": cookie})[0], 403)
+        self.assertEqual(self.harness.request("POST", "/api/favorites", body=b"{}")[0], 415)
+        _, headers, _ = self.harness.request("GET", path, headers={"X-Forwarded-Proto": "https", "Cookie": "starbook_visitor=bad"})
+        self.assertIn("; Secure", headers["set-cookie"])
+
+    def test_favorite_rate_limit_survives_cookie_changes_and_keeps_post_quota(self) -> None:
+        _, cookie = self._favorite_blog()
+        payload = {"kind": "blog", "post_id": "hello", "favorited": True}
+        for i in range(30):
+            status, _, _ = self.harness.post_json("/api/favorites", payload, headers={
+                "Cookie": f"starbook_visitor={i:064x}", "CF-Connecting-IP": "198.51.100.1",
+            })
+            self.assertEqual(status, 200)
+        status, headers, data = self.harness.post_json("/api/favorites", payload, headers={
+            "Cookie": cookie, "CF-Connecting-IP": "198.51.100.1",
+        })
+        self.assertEqual(status, 429)
+        self.assertGreater(int(headers["retry-after"]), 0)
+        self.assertEqual(self.harness.post_json("/api/favorites", payload, headers={
+            "Cookie": cookie, "CF-Connecting-IP": "198.51.100.2",
+        })[0], 200)
+        self.assertEqual(self.harness.post_json("/api/guestbook", {
+            "author": "Visitor", "message": "Posting quota is independent",
+        }, headers={"CF-Connecting-IP": "198.51.100.1"})[0], 201)
+
     def test_rate_limiting_respects_cf_connecting_ip(self) -> None:
         # First post from IP A succeeds
         s1, _, _ = self.harness.post_json(

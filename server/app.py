@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
 import mimetypes
 import os
 import posixpath
+import re
+import secrets
 import urllib.parse
 from http import HTTPStatus
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
@@ -155,6 +159,9 @@ class GuestbookHTTPServer(ThreadingHTTPServer):
         self.config = config
         self.store = store
         self.rate_limiter = rate_limiter
+        self.favorite_limiter = InMemoryRateLimiter(
+            window_seconds=60, max_posts=30, cooldown_seconds=0, salt=config.rate_limit_salt,
+        )
         self.request_limiter = InMemoryRateLimiter(
             window_seconds=60,
             max_posts=config.request_limit_per_minute,
@@ -363,7 +370,8 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
 
         limit = max(1, min(50, limit))
         offset = max(0, offset)
-        entries, total = self.server.store.list_entries(limit=limit, offset=offset)
+        visitor, cookie_headers = self._favorite_visitor()
+        entries, total = self.server.store.list_entries(limit=limit, offset=offset, visitor=visitor)
         self._send_json(
             HTTPStatus.OK,
             {
@@ -374,7 +382,96 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
                 "storage_mode": self.server.store.storage_mode,
             },
             head_only=head_only,
+            extra_headers=cookie_headers,
         )
+
+    def _favorite_visitor(self) -> tuple[str, dict[str, str]]:
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            pass
+        morsel = cookies.get("starbook_visitor")
+        token = morsel.value if morsel else ""
+        headers: dict[str, str] = {}
+        if not re.fullmatch(r"[0-9a-f]{64}", token):
+            token = secrets.token_hex(32)
+            secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+            headers["Set-Cookie"] = (
+                f"starbook_visitor={token}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax{secure}"
+            )
+        # Store only a digest of the random browser identifier, never raw cookies or IPs.
+        return hashlib.sha256(token.encode("ascii")).hexdigest(), headers
+
+    def _valid_favorite_target(self, kind: object, post_id: object) -> bool:
+        if kind not in ("guestbook", "blog") or not isinstance(post_id, str) or not 1 <= len(post_id) <= 200:
+            return False
+        if kind == "guestbook":
+            return bool(re.fullmatch(r"[1-9][0-9]{0,18}", post_id)) and int(post_id) <= 9223372036854775807
+        try:
+            index = json.loads((self.server.static_root / "content/blog/index.json").read_text(encoding="utf-8"))
+            return any(post.get("id") == post_id for post in index["posts"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return False
+
+    def _handle_favorites(self, query: str = "", *, head_only: bool = False) -> None:
+        writing = self.command == "POST"
+        if writing:
+            origin = self.headers.get("Origin")
+            try:
+                origin_host = urllib.parse.urlsplit(origin).netloc if origin else None
+            except ValueError:
+                origin_host = "invalid"
+            if self.headers.get("Sec-Fetch-Site") == "cross-site" or (
+                origin is not None and origin_host != self.headers.get("Host")
+            ):
+                self.close_connection = True
+                self._send_error_json(HTTPStatus.FORBIDDEN, "Favorites must be changed from this site.")
+                return
+            if (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower() != "application/json":
+                self.close_connection = True
+                self._send_error_json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Content-Type must be application/json.")
+                return
+            raw = self._read_request_body()
+            if raw is None:
+                return
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                payload = None
+            if not isinstance(payload, dict) or type(payload.get("favorited")) is not bool:
+                self._send_error_json(HTTPStatus.BAD_REQUEST, "Expected a JSON object with a boolean favorited field.")
+                return
+            kind, post_id = payload.get("kind"), payload.get("post_id")
+        else:
+            params = urllib.parse.parse_qs(query)
+            kind, post_id = params.get("kind", [None])[0], params.get("post_id", [None])[0]
+        if not self._valid_favorite_target(kind, post_id):
+            self._send_error_json(HTTPStatus.NOT_FOUND, "Post not found.")
+            return
+        if writing:
+            allowed, retry_after = self.server.favorite_limiter.check_and_record(self._client_ip())
+            if not allowed:
+                self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {
+                    "error": "Too many favorite requests. Please wait before trying again.",
+                }, extra_headers={"Retry-After": str(retry_after)})
+                return
+            # Require the cookie from a prior read so a failed/retried first write cannot
+            # mint another identity and increment twice.
+            visitor, cookie_headers = self._favorite_visitor()
+            if cookie_headers:
+                self._send_json(HTTPStatus.CONFLICT, {
+                    "error": "Please enable cookies and refresh before favoriting.",
+                }, extra_headers=cookie_headers)
+                return
+            result = self.server.store.set_favorite(kind, post_id, visitor, payload["favorited"])
+        else:
+            visitor, cookie_headers = self._favorite_visitor()
+            result = self.server.store.favorite_summary(kind, post_id, visitor)
+        if result is None:
+            self._send_error_json(HTTPStatus.NOT_FOUND, "Post not found.")
+            return
+        self._send_json(HTTPStatus.OK, result, head_only=head_only, extra_headers=cookie_headers)
 
     def _handle_visit_create(self) -> None:
         content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
@@ -672,6 +769,10 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             }, head_only=head_only)
             return
 
+        if raw_path == "/api/favorites":
+            self._handle_favorites(parsed.query, head_only=head_only)
+            return
+
         if raw_path == "/api/guestbook":
             self._handle_guestbook_list(parsed.query, head_only=head_only)
             return
@@ -691,6 +792,9 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         if not self._allow_request(parsed.path):
+            return
+        if parsed.path == "/api/favorites":
+            self._handle_favorites()
             return
         if parsed.path == "/api/visits":
             self._handle_visit_create()

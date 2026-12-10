@@ -181,3 +181,33 @@ tubes that react to music energy and bass beats. Pause or silence holds the scen
 still. The same animation runs continuously as a screen saver: open **Display
 Properties → Screen Saver → 3D Pipes**, then Preview or Apply. Each scene clears
 and starts over periodically.
+
+
+## Public favorites
+
+Guestbook entries and blog posts have a star button and a shared public count.
+Visitors can add or remove a favorite without creating an account. Counts and
+per-browser choices persist in SQLite across restarts. Blog targets must be listed
+in `site/content/blog/index.json`; keep IDs stable when editing posts.
+
+`GET /api/favorites?kind=blog&post_id=<id>` (or `kind=guestbook`) returns
+`favorite_count` and `favorited`. Guestbook listings include those fields per entry.
+Reads set an anonymous `starbook_visitor` cookie (HttpOnly, SameSite=Lax, one year;
+Secure behind an HTTPS proxy sending `X-Forwarded-Proto: https`). SQLite stores
+only a SHA-256 digest of the random identifier. No fingerprinting is used.
+`POST /api/favorites` accepts `{ "kind": "blog", "post_id": "first-release",
+"favorited": true }` and requires the cookie from a prior read. Writes set the
+requested state, so retries cannot add duplicate favorites. Removing a guestbook
+entry also removes its favorites.
+
+A database uniqueness constraint allows one favorite per browser per post. A
+separate per-IP limit permits 30 favorite writes per minute, returning 429 and
+`Retry-After`; it does not consume the guestbook posting quota. Like the existing
+request limiter, this limit is per process and resets on restart. The origin must
+remain private behind the Tunnel so forwarding headers cannot be spoofed.
+
+Anonymous favorites are a lightweight appreciation signal: clearing cookies,
+using other browsers, or rotating IPs can bypass these limits. For stronger spam
+resistance, add Cloudflare Turnstile with server-side Siteverify validation before
+accepting writes (https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
+The existing guestbook honeypot, cooldown, and posting quota remain in place.
