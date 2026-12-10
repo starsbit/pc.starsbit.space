@@ -2020,29 +2020,34 @@ button.bardle-gadget-play {
   top: -10px;
 }
 
-/* The tint sits above the wallpaper and below every desktop control. */
+/* Rena replaces only the wallpaper; the red wash reaches the entire desktop UI. */
 .xp-desktop::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: #a00000;
+  background: #210000 url("../assets/wallpapers/rena_easteregg.png") center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 2s linear;
+}
+.higurashi-tint {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: #b00000;
   mix-blend-mode: multiply;
   opacity: 0;
-  transition: opacity 120s linear;
+  transition: opacity 2s linear;
 }
-.xp-desktop.watanagashi::before { opacity: .65; }
-.watanagashi-clock { color: #ffd1d1; text-shadow: 1px 0 #800000; }
-.egg-oyashiro {
-  max-width: min(440px, 85vw);
-  padding: 28px;
-  color: #f2d6d6;
-  background: #240606;
-  border: 2px solid #900;
-  text-align: center;
+.xp-desktop.higurashi-active::before {
+  opacity: 1;
+  transition-duration: 120s;
 }
-.egg-oyashiro::backdrop { background: #240000b8; }
-.egg-oyashiro h2 { font-size: 42px; margin: 0 0 16px; }
+.higurashi-tint.higurashi-active {
+  opacity: .7;
+  transition-duration: 120s;
+}
 .egg-update { padding: 16px; height: 100%; overflow: auto; }
 .egg-update h2 { color: #17438b; font-size: 19px; }
 .egg-update-changelog { padding-left: 20px; max-height: 180px; overflow: auto; background: white; }
@@ -2064,6 +2069,5 @@ button.bardle-gadget-play {
 .egg-update-balloon button { border: 0; background: transparent; color: #111; cursor: pointer; }
 .egg-update-balloon button:first-child { font-weight: bold; }
 @media (prefers-reduced-motion: reduce) {
-  .xp-desktop::before { transition: none; }
-  .xp-desktop.watanagashi::before { opacity: .35; }
+  .xp-desktop::before, .higurashi-tint { transition: none; }
 }

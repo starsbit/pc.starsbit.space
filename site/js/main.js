@@ -1,7 +1,6 @@
 // Bootloader for the Windows XP Personal Desktop Portfolio (starsbit.moe).
 import { createAvatarElement } from './avatars.js';
 import { initDesktop } from './desktop.js';
-import { seasonalClock, syncWatanagashi } from './watanagashi.js';
 import { initEasterEggs } from './easter-eggs.js';
 import {
   playClick,
@@ -157,11 +156,8 @@ function boot() {
   const clockEl = document.getElementById('tray-clock');
   function updateClock() {
     if (!clockEl) return;
-    const actual = new Date();
-    syncWatanagashi(actual);
-    const { displayed: now, glitch } = seasonalClock(actual);
-    clockEl.classList.toggle('watanagashi-clock', glitch);
-    clockEl.textContent = glitch ? '1983' : now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     clockEl.title = now.toLocaleDateString([], {
       weekday: 'long',
       year: 'numeric',

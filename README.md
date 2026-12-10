@@ -67,10 +67,14 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 
 ## Desktop Easter Eggs
 
-During June 1–30 in the visitor’s local calendar, the wallpaper slowly gains a
-red tint over two minutes and the taskbar clock occasionally slips to 1983 for a
-second. The date tooltip follows the glitch. Reduced motion uses a static tint.
-Run `oyashiro` (or `oyash`) for a dismissible Hinamizawa surprise, available all year.
+After a random two to four minutes on the site, the wallpaper slowly fades to
+Rena and a red wash creeps over the whole screen over two minutes, on any date.
+There is no text popup or clock glitch. Cicadas play quietly for the length of
+`site/assets/sounds/higurashi.mp3`, then fall silent for a random 60–150 seconds
+before repeating. Audio respects the tray mute setting and pauses in hidden tabs;
+if autoplay is blocked, the next click or keypress retries it. Reduced motion
+skips the fade. Run `oyashiro` (or `oyash`) to begin the effect early; Escape clears
+it for the rest of the visit, restores the selected wallpaper, and stops the audio.
 
 Windows Update checks after a random two to five minutes, with at most one
 notification per browser per day. Choose “Important updates are available” for a

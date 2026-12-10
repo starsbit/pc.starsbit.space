@@ -1,35 +1,129 @@
-// The calendar is local to the visitor, just like the desktop clock.
-export function isWatanagashi(date = new Date()) {
-  return date.getMonth() === 5;
+// A quiet visit to Hinamizawa, with time to hear the silence between cicadas.
+import { getPrefs, on } from './store.js';
+
+export function createCicadaLoop(audio, {
+  random = Math.random,
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+} = {}) {
+  let enabled = false;
+  let blocked = false;
+  let breakTimer = null;
+  let generation = 0;
+  audio.loop = false;
+  audio.volume = 0.25;
+
+  async function play() {
+    if (!enabled) return;
+    blocked = false;
+    const attempt = generation;
+    try {
+      audio.currentTime = 0;
+      await audio.play();
+      if (!enabled) audio.pause();
+    } catch {
+      // Browsers may require another user gesture before allowing ambient audio.
+      if (enabled && attempt === generation) blocked = true;
+    }
+  }
+
+  function ended() {
+    if (!enabled) return;
+    clearTimer(breakTimer);
+    breakTimer = setTimer(() => {
+      breakTimer = null;
+      play();
+    }, 60000 + random() * 90000);
+  }
+  audio.addEventListener('ended', ended);
+
+  return {
+    setEnabled(next) {
+      if (enabled === next) return;
+      enabled = next;
+      generation++;
+      if (enabled) {
+        play();
+      } else {
+        blocked = false;
+        clearTimer(breakTimer);
+        breakTimer = null;
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    },
+    retry() {
+      if (enabled && blocked) play();
+    },
+    destroy() {
+      this.setEnabled(false);
+      audio.removeEventListener('ended', ended);
+    },
+  };
 }
 
-export function seasonalClock(date, random = Math.random) {
-  const glitch = isWatanagashi(date) && random() < 0.035;
-  const displayed = new Date(date);
-  if (glitch) displayed.setFullYear(1983);
-  return { displayed, glitch };
-}
+export function initHigurashi() {
+  const desktop = document.getElementById('xp-desktop');
+  const tint = document.createElement('div');
+  tint.className = 'higurashi-tint';
+  tint.setAttribute('aria-hidden', 'true');
+  document.body.append(tint);
 
-export function syncWatanagashi(date = new Date()) {
-  document.getElementById('xp-desktop')?.classList.toggle('watanagashi', isWatanagashi(date));
-}
+  const audio = new Audio('assets/sounds/higurashi.mp3');
+  audio.preload = 'none';
+  const cicadas = createCicadaLoop(audio);
+  let active = false;
+  let due = false;
 
-export function showOyashiro() {
-  if (document.querySelector('.egg-oyashiro')) return;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'egg-oyashiro';
-  dialog.setAttribute('aria-label', 'Oyashiro-sama');
-  const title = document.createElement('h2');
-  title.textContent = '嘘だ！';
-  const text = document.createElement('p');
-  text.textContent = 'You hear footsteps. One more than your own. June, 1983 — Hinamizawa.';
-  const exit = document.createElement('button');
-  exit.type = 'button';
-  exit.textContent = 'Return to Hinamizawa (Esc)';
-  exit.addEventListener('click', () => dialog.close());
-  dialog.append(title, text, exit);
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
-  document.body.append(dialog);
-  dialog.showModal();
-  exit.focus();
+  function syncAudio() {
+    cicadas.setEnabled(active && !document.hidden && getPrefs().soundEnabled !== false);
+  }
+  function start() {
+    clearTimeout(onset);
+    due = true;
+    if (active || document.hidden) return;
+    active = true;
+    desktop?.classList.add('higurashi-active');
+    tint.classList.add('higurashi-active');
+    syncAudio();
+  }
+  function stop() {
+    clearTimeout(onset);
+    due = false;
+    active = false;
+    desktop?.classList.remove('higurashi-active');
+    tint.classList.remove('higurashi-active');
+    syncAudio();
+  }
+  function visibilityChanged() {
+    if (due && !active && !document.hidden) start();
+    syncAudio();
+  }
+  function keydown(event) {
+    if (event.key === 'Escape' && active) stop();
+    else cicadas.retry();
+  }
+  const retryAudio = () => cicadas.retry();
+  const unsubscribe = on('sound-change', syncAudio);
+  const onset = setTimeout(start, 120000 + Math.random() * 120000);
+  document.addEventListener('visibilitychange', visibilityChanged);
+  window.addEventListener('pointerdown', retryAudio);
+  window.addEventListener('keydown', keydown);
+  // pagehide also covers pages kept alive in the back/forward cache.
+  window.addEventListener('pagehide', stop);
+
+  return {
+    start,
+    stop,
+    destroy() {
+      stop();
+      cicadas.destroy();
+      unsubscribe();
+      tint.remove();
+      document.removeEventListener('visibilitychange', visibilityChanged);
+      window.removeEventListener('pointerdown', retryAudio);
+      window.removeEventListener('keydown', keydown);
+      window.removeEventListener('pagehide', stop);
+    },
+  };
 }

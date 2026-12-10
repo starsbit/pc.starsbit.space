@@ -1,20 +1,91 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isWatanagashi, seasonalClock } from '../site/js/watanagashi.js';
+import { createCicadaLoop } from '../site/js/watanagashi.js';
 
-test('June begins and ends in the visitor’s local calendar', () => {
-  assert.equal(isWatanagashi(new Date(2026, 4, 31, 23, 59, 59)), false);
-  assert.equal(isWatanagashi(new Date(2026, 5, 1)), true);
-  assert.equal(isWatanagashi(new Date(2026, 5, 30, 23, 59, 59)), true);
-  assert.equal(isWatanagashi(new Date(2026, 6, 1)), false);
+class AudioStub extends EventTarget {
+  plays = 0;
+  pauses = 0;
+  currentTime = 0;
+  rejected = false;
+  async play() {
+    this.plays++;
+    if (this.rejected) throw new Error('Autoplay blocked');
+  }
+  pause() { this.pauses++; }
+}
+function setup(random = 0) {
+  const audio = new AudioStub();
+  const timers = new Map();
+  let id = 0;
+  const loop = createCicadaLoop(audio, {
+    random: () => random,
+    setTimer(fn, delay) { timers.set(++id, { fn, delay }); return id; },
+    clearTimer(key) { timers.delete(key); },
+  });
+  return { audio, loop, timers };
+}
+
+test('each clip finishes before scheduling a long silent break, without overlapping audio', () => {
+  const { audio, loop, timers } = setup(0.5);
+  loop.setEnabled(true);
+  loop.setEnabled(true);
+  assert.equal(audio.plays, 1);
+  assert.equal(audio.loop, false);
+  assert.equal(timers.size, 0);
+  audio.dispatchEvent(new Event('ended'));
+  assert.equal(audio.plays, 1);
+  const [key, timer] = [...timers][0];
+  assert.equal(timer.delay, 105000);
+  loop.retry();
+  assert.equal(audio.plays, 1, 'user gestures do not shorten a scheduled break');
+  timers.delete(key);
+  timer.fn();
+  assert.equal(audio.plays, 2);
+  loop.destroy();
 });
-test('the glitch changes only a copy of the displayed date and only in June', () => {
-  const june = new Date(2026, 5, 19, 20, 30);
-  const { displayed, glitch } = seasonalClock(june, () => 0);
-  assert.equal(glitch, true);
-  assert.equal(displayed.getFullYear(), 1983);
-  assert.equal(june.getFullYear(), 2026);
-  assert.equal(displayed.getHours(), 20);
-  assert.equal(seasonalClock(june, () => 1).glitch, false);
-  assert.equal(seasonalClock(new Date(2026, 11, 10), () => 0).glitch, false);
+
+test('muting or hiding stops playback and cancels the next repeat', () => {
+  const { audio, loop, timers } = setup();
+  loop.setEnabled(true);
+  audio.dispatchEvent(new Event('ended'));
+  assert.equal(timers.size, 1);
+  loop.setEnabled(false);
+  assert.equal(audio.pauses, 1);
+  assert.equal(audio.currentTime, 0);
+  assert.equal(timers.size, 0);
+  loop.retry();
+  audio.dispatchEvent(new Event('ended'));
+  assert.equal(audio.plays, 1);
+  assert.equal(timers.size, 0);
+  loop.setEnabled(true);
+  assert.equal(audio.plays, 2);
+  loop.destroy();
+  audio.dispatchEvent(new Event('ended'));
+  assert.equal(timers.size, 0);
+});
+
+test('autoplay rejection waits for a gesture and does not create a retry timer', async () => {
+  const { audio, loop, timers } = setup();
+  audio.rejected = true;
+  loop.setEnabled(true);
+  await Promise.resolve();
+  assert.equal(timers.size, 0);
+  audio.rejected = false;
+  loop.retry();
+  await Promise.resolve();
+  assert.equal(audio.plays, 2);
+  loop.retry();
+  assert.equal(audio.plays, 2);
+  loop.destroy();
+});
+
+test('a rejected play attempt cannot restart audio after the effect has stopped', async () => {
+  const { audio, loop } = setup();
+  audio.rejected = true;
+  loop.setEnabled(true);
+  loop.setEnabled(false);
+  await Promise.resolve();
+  loop.retry();
+  assert.equal(audio.plays, 1);
+  loop.destroy();
 });
