@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 _CSP_HEADER = (
     "default-src 'self'; "
     "script-src 'self' https://challenges.cloudflare.com; "
-    "frame-src https://challenges.cloudflare.com; "
+    "frame-src https://challenges.cloudflare.com https://bardle.starsbit.moe https://aniranker.starsbit.moe; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; "
     "media-src 'self' blob:; "

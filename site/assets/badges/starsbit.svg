@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31" font-family="Verdana, Tahoma, Geneva, sans-serif" shape-rendering="crispEdges">
+<rect width="88" height="31" fill="#000"/>
+<rect x="1" y="1" width="86" height="29" fill="#c0c0c0"/>
+<rect x="2" y="2" width="22" height="27" fill="#1b52b5"/>
+<rect x="25" y="2" width="61" height="27" fill="#0c224a"/>
+<rect x="2" y="2" width="84" height="1" fill="#ffffff" opacity=".35"/>
+<text x="12.0" y="20.5" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">★</text>
+<text x="56.0" y="14.3" font-size="8" fill="#7eff9e" text-anchor="middle">starsbit.moe</text><text x="56.0" y="22.3" font-size="8" fill="#7eff9e" text-anchor="middle">home page</text>
+</svg>

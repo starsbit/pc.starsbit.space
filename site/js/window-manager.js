@@ -354,6 +354,7 @@ export class WindowManager {
       e.preventDefault();
       this.focusWindow(id);
       winEl.classList.add('dragging');
+      document.body.classList.add('xp-pointer-busy');
       const startX = e.clientX;
       const startY = e.clientY;
       const origLeft = winEl.offsetLeft;
@@ -374,6 +375,7 @@ export class WindowManager {
 
       const onUp = () => {
         winEl.classList.remove('dragging');
+        document.body.classList.remove('xp-pointer-busy');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
@@ -394,6 +396,7 @@ export class WindowManager {
       e.preventDefault();
       e.stopPropagation();
       this.focusWindow(id);
+      document.body.classList.add('xp-pointer-busy');
       const dir = handle.dataset.dir;
       const startX = e.clientX;
       const startY = e.clientY;
@@ -439,6 +442,7 @@ export class WindowManager {
       };
 
       const onUp = () => {
+        document.body.classList.remove('xp-pointer-busy');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);

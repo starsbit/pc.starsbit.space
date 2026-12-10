@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31" font-family="Verdana, Tahoma, Geneva, sans-serif" shape-rendering="crispEdges">
+<rect width="88" height="31" fill="#000"/>
+<rect x="1" y="1" width="86" height="29" fill="#c0c0c0"/>
+<rect x="2" y="2" width="24" height="27" fill="#306998"/>
+<rect x="27" y="2" width="59" height="27" fill="#ffd43b"/>
+<rect x="2" y="2" width="84" height="1" fill="#ffffff" opacity=".35"/>
+<text x="13.0" y="19.5" font-size="11" font-weight="bold" fill="#ffd43b" text-anchor="middle">py</text>
+<text x="57.0" y="14.3" font-size="8" fill="#1e3f63" text-anchor="middle">Powered by</text><text x="57.0" y="22.3" font-size="8" fill="#1e3f63" text-anchor="middle">Python stdlib</text>
+</svg>

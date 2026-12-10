@@ -98,6 +98,8 @@ export function initEasterEggs(wm, { startScreensaver }) {
     mspaint: () => wm.openApp('paint'),
     notepad: () => wm.openApp('notepad'),
     iexplore: () => wm.openApp('guestbook'),
+    bardle: () => wm.openApp('bardle'),
+    aniranker: () => wm.openApp('aniranker'),
     starfield: () => startScreensaver('starfield'),
     'logon.scr': () => startScreensaver('bounce'),
   };

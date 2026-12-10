@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31" font-family="Verdana, Tahoma, Geneva, sans-serif" shape-rendering="crispEdges">
+<rect width="88" height="31" fill="#000"/>
+<rect x="1" y="1" width="86" height="29" fill="#c0c0c0"/>
+<rect x="2" y="2" width="20" height="27" fill="#ffffff"/>
+<rect x="23" y="2" width="63" height="27" fill="#f3f0dc"/>
+<rect x="2" y="2" width="84" height="1" fill="#ffffff" opacity=".35"/>
+<text x="11.0" y="20.5" font-size="14" font-weight="bold" fill="#000" text-anchor="middle">¶</text>
+<text x="55.0" y="14.3" font-size="8" fill="#000" text-anchor="middle">Made with</text><text x="55.0" y="22.3" font-size="8" fill="#000" text-anchor="middle">Notepad</text>
+</svg>

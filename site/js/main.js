@@ -23,6 +23,8 @@ import { createMusicWmpApp } from './apps/music-wmp.js';
 import { createNotepadApp } from './apps/notepad.js';
 import { createPaintApp } from './apps/paint.js';
 import { createSystemPropsApp } from './apps/system-props.js';
+import { createIEBrowserApp } from './apps/ie-browser.js';
+import { initBardleWidget } from './bardle-widget.js';
 
 function boot() {
   recordPageVisit();
@@ -48,8 +50,33 @@ function boot() {
   wm.registerApp('paint', createPaintApp());
   wm.registerApp('display', createDisplayPropsApp());
   wm.registerApp('system', createSystemPropsApp());
+  wm.registerApp('bardle', createIEBrowserApp({
+    url: 'https://bardle.starsbit.moe/en-US/',
+    displayUrl: 'http://bardle.starsbit.moe/',
+    title: 'Bardle',
+    taskTitle: 'Bardle - IE',
+    icon: 'assets/icons/games/bardle.png',
+    width: 820,
+    height: 680,
+    links: [
+      { label: 'English', url: 'https://bardle.starsbit.moe/en-US/' },
+      { label: '日本語', url: 'https://bardle.starsbit.moe/ja/' },
+      { label: '한국어', url: 'https://bardle.starsbit.moe/ko/' },
+      { label: '中文', url: 'https://bardle.starsbit.moe/zh/' },
+    ],
+  }));
+  wm.registerApp('aniranker', createIEBrowserApp({
+    url: 'https://aniranker.starsbit.moe/',
+    displayUrl: 'http://aniranker.starsbit.moe/',
+    title: 'AniRanker',
+    taskTitle: 'AniRanker - IE',
+    icon: 'assets/icons/games/aniranker.png',
+    width: 900,
+    height: 640,
+  }));
 
   const desktop = initDesktop(wm);
+  initBardleWidget(wm);
 
   // Start Menu
   const startBtn = document.getElementById('start-button');

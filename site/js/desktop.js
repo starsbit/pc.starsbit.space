@@ -12,6 +12,20 @@ const INITIAL_ICONS = [
   { id: 'paint', label: 'Paint', icon: 'assets/icons/xp/680(32x32).png', app: 'paint' },
   { id: 'display', label: 'Display Properties', icon: 'assets/icons/xp/display.png', app: 'display' },
   {
+    id: 'bardle',
+    label: 'Bardle',
+    icon: 'assets/icons/games/bardle.png',
+    app: 'bardle',
+    description: 'Daily Blue Archive student guessing game',
+  },
+  {
+    id: 'aniranker',
+    label: 'AniRanker',
+    icon: 'assets/icons/games/aniranker.png',
+    app: 'aniranker',
+    description: 'Rank your anime head to head',
+  },
+  {
     id: 'starsbit-moe',
     label: 'starsbit.moe',
     icon: 'assets/icons/xp/309(32x32).png',
