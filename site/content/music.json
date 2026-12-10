@@ -9,6 +9,13 @@
       "src": "content/music/鳥の詩.mp3"
     },
     {
+      "id": "you-vocal-version",
+      "title": "You (Vocal Version)",
+      "artist": "dai",
+      "album": "Thanks You",
+      "src": "content/music/You (Vocal Version).mp3"
+    },
+    {
       "id": "sorrow-2012",
       "title": "Sorrow (2012)",
       "artist": "hil",
@@ -42,13 +49,6 @@
       "artist": "Matsumoto Fuminori",
       "album": "素晴らしき日々〜不連続存在〜 サウンドトラックCD",
       "src": "content/music/Tractatus Logico-philosophicus.mp3"
-    },
-    {
-      "id": "you-vocal-version",
-      "title": "You (Vocal Version)",
-      "artist": "dai",
-      "album": "Thanks You",
-      "src": "content/music/You (Vocal Version).mp3"
     },
     {
       "id": "lastendconductor",
