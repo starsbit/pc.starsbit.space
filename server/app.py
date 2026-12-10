@@ -22,13 +22,15 @@ from .bots import is_blocked_crawler
 from .config import Config
 from .db import GuestbookStore
 from .rate_limit import InMemoryRateLimiter
+from .turnstile import VerifiedVisitors, verify_turnstile
 from .validation import AuthorNameError, ValidationError, validate_guestbook_payload
 
 logger = logging.getLogger(__name__)
 
 _CSP_HEADER = (
     "default-src 'self'; "
-    "script-src 'self'; "
+    "script-src 'self' https://challenges.cloudflare.com; "
+    "frame-src https://challenges.cloudflare.com; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; "
     "media-src 'self' blob:; "
@@ -169,6 +171,9 @@ class GuestbookHTTPServer(ThreadingHTTPServer):
             salt=config.rate_limit_salt,
         ) if config.request_limit_per_minute > 0 else None
         self.static_root = config.static_dir.resolve()
+        # Replaceable in tests; called as verify(secret, token, remote_ip, action).
+        self.turnstile_verify = verify_turnstile
+        self.turnstile_visitors = VerifiedVisitors()
         super().__init__(server_address, handler_class)
 
 
@@ -385,6 +390,21 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             extra_headers=cookie_headers,
         )
 
+    def _turnstile_ok(self, token: object, action: str) -> bool:
+        config = self.server.config
+        if not config.turnstile_enabled:
+            return True
+        return self.server.turnstile_verify(config.turnstile_secret_key, token, self._client_ip(), action)
+
+    def _send_turnstile_error(self, code: str, message: str) -> None:
+        self._send_json(HTTPStatus.FORBIDDEN, {"error": message, "code": code})
+
+    def _handle_client_config(self, *, head_only: bool) -> None:
+        config = self.server.config
+        self._send_json(HTTPStatus.OK, {
+            "turnstile_site_key": config.turnstile_site_key if config.turnstile_enabled else None,
+        }, head_only=head_only)
+
     def _favorite_visitor(self) -> tuple[str, dict[str, str]]:
         cookies = SimpleCookie()
         try:
@@ -464,6 +484,16 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
                     "error": "Please enable cookies and refresh before favoriting.",
                 }, extra_headers=cookie_headers)
                 return
+            # One Turnstile pass per anonymous visitor cookie, then favorites stay one click for a day.
+            if self.server.config.turnstile_enabled and not self.server.turnstile_visitors.is_verified(visitor):
+                token = payload.get("turnstile_token")
+                if not token:
+                    self._send_turnstile_error("turnstile_required", "Please confirm you are human first.")
+                    return
+                if not self._turnstile_ok(token, "favorite"):
+                    self._send_turnstile_error("turnstile_failed", "Anti-spam check failed. Please try again.")
+                    return
+                self.server.turnstile_visitors.mark(visitor)
             result = self.server.store.set_favorite(kind, post_id, visitor, payload["favorited"])
         else:
             visitor, cookie_headers = self._favorite_visitor()
@@ -515,6 +545,8 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(HTTPStatus.BAD_REQUEST, "Invalid JSON body.")
             return
 
+        turnstile_token = data.pop("turnstile_token", None) if isinstance(data, dict) else None
+
         # Authenticate only from the message prefix, before validation or storage.
         # No client-supplied identity flag or HTTP header grants owner posting.
         owner_authenticated = False
@@ -549,6 +581,11 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             return
         except ValidationError as exc:
             self._send_error_json(HTTPStatus.BAD_REQUEST, str(exc))
+            return
+
+        # Owner posts are authenticated by the admin token; everyone else passes Turnstile.
+        if not owner_authenticated and not self._turnstile_ok(turnstile_token, "guestbook"):
+            self._send_turnstile_error("turnstile_failed", "Anti-spam check failed. Please try again.")
             return
 
         client_ip = self._client_ip()
@@ -769,6 +806,9 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             }, head_only=head_only)
             return
 
+        if raw_path == "/api/config":
+            self._handle_client_config(head_only=head_only)
+            return
         if raw_path == "/api/favorites":
             self._handle_favorites(parsed.query, head_only=head_only)
             return

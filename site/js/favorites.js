@@ -1,4 +1,7 @@
 // Public favorites with server-authoritative counts and an anonymous HttpOnly cookie.
+// The first favorite of a visitor needs a Turnstile pass (server answers 403 turnstile_required).
+import { turnstileToken } from './turnstile.js';
+
 export function createFavoriteControl(kind, postId, initial = null) {
   const root = document.createElement('div');
   root.className = 'post-favorite';
@@ -28,13 +31,21 @@ export function createFavoriteControl(kind, postId, initial = null) {
     render();
     try {
       const target = { kind, post_id: String(postId) };
-      const response = await fetch(change ? '/api/favorites' : `/api/favorites?${new URLSearchParams(target)}`, {
+      const send = (extra = {}) => fetch(change ? '/api/favorites' : `/api/favorites?${new URLSearchParams(target)}`, {
         method: change ? 'POST' : 'GET',
         credentials: 'same-origin',
         headers: change ? { 'Content-Type': 'application/json' } : { Accept: 'application/json' },
-        ...(change ? { body: JSON.stringify({ ...target, favorited: !state.favorited }) } : {}),
+        ...(change ? { body: JSON.stringify({ ...target, favorited: !state.favorited, ...extra }) } : {}),
       });
-      const data = await response.json();
+      let response = await send();
+      let data = await response.json();
+      if (change && response.status === 403 && String(data.code || '').startsWith('turnstile')) {
+        const token = await turnstileToken('favorite');
+        if (token) {
+          response = await send({ turnstile_token: token });
+          data = await response.json();
+        }
+      }
       if (!response.ok) {
         const retry = response.headers.get('Retry-After');
         throw new Error(`${data.error || 'Could not load favorites.'}${retry ? ` Try again in ${retry}s.` : ''}`);

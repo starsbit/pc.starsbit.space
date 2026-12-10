@@ -49,6 +49,7 @@ class ServerTestHarness:
         rate_limit_max_posts: int = 5,
         max_body_bytes: int = 196608,
         request_limit_per_minute: int = 600,
+        turnstile_secret_key: str = "",
     ) -> None:
         self.config = Config(
             host="127.0.0.1",
@@ -62,6 +63,8 @@ class ServerTestHarness:
             request_limit_per_minute=request_limit_per_minute,
             rate_limit_cooldown_seconds=rate_limit_cooldown_seconds,
             rate_limit_max_posts=rate_limit_max_posts,
+            turnstile_site_key="test-site-key" if turnstile_secret_key else "",
+            turnstile_secret_key=turnstile_secret_key,
         )
         self.server, self.store = create_server(self.config)
         self.port = int(self.server.server_address[1])
@@ -631,6 +634,53 @@ class TestServerAPI(unittest.TestCase):
         self.harness.store.delete_entry(int(entry_id))
         self.assertEqual(self.harness.post_json("/api/favorites", payload, headers={"Cookie": cookie})[0], 404)
         self.assertEqual(self.harness.store._conn.execute("SELECT COUNT(*) FROM favorites").fetchone()[0], 0)
+
+    def test_turnstile_guards_guestbook_posts_and_first_favorite(self) -> None:
+        self.assertEqual(json.loads(self.harness.request("GET", "/api/config")[2]), {"turnstile_site_key": None})
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, turnstile_secret_key="test-secret")
+        calls: list[tuple[str, object, str, str]] = []
+
+        def fake_verify(secret: str, token: object, remote_ip: str, action: str) -> bool:
+            calls.append((secret, token, remote_ip, action))
+            return token == "good"
+
+        self.harness.server.turnstile_verify = fake_verify
+        status, headers, raw = self.harness.request("GET", "/api/config")
+        self.assertEqual(json.loads(raw), {"turnstile_site_key": "test-site-key"})
+        self.assertIn("https://challenges.cloudflare.com", headers["content-security-policy"])
+
+        post = {"author": "Visitor", "message": "Hello"}
+        for token in (None, "bad"):
+            body = dict(post) if token is None else {**post, "turnstile_token": token}
+            status, _, data = self.harness.post_json("/api/guestbook", body, headers={"CF-Connecting-IP": "203.0.113.9"})
+            self.assertEqual(status, 403)
+            self.assertEqual(data["code"], "turnstile_failed")
+        status, _, data = self.harness.post_json("/api/guestbook", {**post, "turnstile_token": "good"})
+        self.assertEqual(status, 201)
+        self.assertNotIn("turnstile_token", data["entry"])
+        self.assertEqual(calls[1], ("test-secret", "bad", "203.0.113.9", "guestbook"))
+        # The owner (admin token prefix) does not need a Turnstile token.
+        status, _, _ = self.harness.post_json("/api/guestbook", {"author": "x", "message": "test-admin-secret hi"},
+                                             headers={"CF-Connecting-IP": "203.0.113.10"})
+        self.assertEqual(status, 201)
+
+        _, cookie = self._favorite_blog()
+        payload = {"kind": "blog", "post_id": "hello", "favorited": True}
+        status, _, data = self.harness.post_json("/api/favorites", payload, headers={"Cookie": cookie})
+        self.assertEqual((status, data["code"]), (403, "turnstile_required"))
+        status, _, data = self.harness.post_json(
+            "/api/favorites", {**payload, "turnstile_token": "bad"}, headers={"Cookie": cookie})
+        self.assertEqual((status, data["code"]), (403, "turnstile_failed"))
+        status, _, data = self.harness.post_json(
+            "/api/favorites", {**payload, "turnstile_token": "good"}, headers={"Cookie": cookie})
+        self.assertEqual((status, data), (200, {"favorite_count": 1, "favorited": True}))
+        self.assertEqual(calls[-1][3], "favorite")
+        # Verified visitors toggle without a new challenge.
+        n = len(calls)
+        status, _, data = self.harness.post_json("/api/favorites", {**payload, "favorited": False}, headers={"Cookie": cookie})
+        self.assertEqual((status, data["favorited"]), (200, False))
+        self.assertEqual(len(calls), n)
 
     def test_favorites_validation_and_cookie_requirement(self) -> None:
         path, cookie = self._favorite_blog()

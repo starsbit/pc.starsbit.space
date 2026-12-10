@@ -2,6 +2,7 @@
 import { AVATAR_LIST, MOOD_LIST, createAvatarElement } from '../avatars.js';
 import { on } from '../store.js';
 import { createFavoriteControl } from '../favorites.js';
+import { turnstileToken, TurnstileError } from '../turnstile.js';
 import { playBalloon, playClick, playError } from '../sound.js';
 
 const PAGE_SIZE = 10;
@@ -587,6 +588,10 @@ export function createGuestbookIEApp() {
           };
           if (website) payload.website = website;
           if (drawingUrl) payload.drawing_data_url = drawingUrl;
+          sbLeft.textContent = 'Security check...';
+          const token = await turnstileToken('guestbook');
+          if (token) payload.turnstile_token = token;
+          sbLeft.textContent = 'Sending guestbook entry...';
 
           const resp = await fetch('/api/guestbook', {
             method: 'POST',
@@ -618,7 +623,7 @@ export function createGuestbookIEApp() {
           await loadEntries(0);
         } catch (err) {
           playError();
-          setStatus('error', `Network error: ${err.message}`);
+          setStatus('error', err instanceof TurnstileError ? err.message : `Network error: ${err.message}`);
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Post to Guestbook';

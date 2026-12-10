@@ -61,6 +61,8 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 | `DB_PATH` | `<DATA_DIR>/guestbook.db` | SQLite database path for Guestbook entries |
 | `ADMIN_TOKEN` | `""` | Optional token for Guestbook moderation and owner posting |
 | `RATE_LIMIT_SALT` | Random per startup | Salt for hashing rate-limit client identifiers |
+| `TURNSTILE_SITE_KEY` | `""` | Cloudflare Turnstile site key, served to the frontend via `GET /api/config` |
+| `TURNSTILE_SECRET_KEY` | `""` | Turnstile secret for server-side Siteverify. With both keys set, guestbook posts (except owner posts) need a Turnstile token and each anonymous visitor passes Turnstile once a day before favoriting |
 | `REQUEST_LIMIT_PER_MINUTE` | `600` | Per-client origin request limit (all GET/HEAD/POST/DELETE requests except reads of robots.txt and healthz); `0` disables |
 
 ## Desktop Easter Eggs

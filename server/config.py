@@ -25,6 +25,12 @@ class Config:
     rate_limit_max_posts: int = 5
     rate_limit_cooldown_seconds: int = 10
     request_limit_per_minute: int = 600
+    turnstile_site_key: str = ""
+    turnstile_secret_key: str = ""
+
+    @property
+    def turnstile_enabled(self) -> bool:
+        return bool(self.turnstile_site_key and self.turnstile_secret_key)
 
     @classmethod
     def from_env(cls) -> Config:
@@ -55,4 +61,6 @@ class Config:
             admin_token=admin_token,
             rate_limit_salt=rate_limit_salt,
             request_limit_per_minute=max(0, int(os.environ.get("REQUEST_LIMIT_PER_MINUTE", "600"))),
+            turnstile_site_key=os.environ.get("TURNSTILE_SITE_KEY", "").strip(),
+            turnstile_secret_key=os.environ.get("TURNSTILE_SECRET_KEY", "").strip(),
         )

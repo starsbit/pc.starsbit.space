@@ -2224,3 +2224,19 @@ button.dp-wp-item.selected:active:not(:disabled) {
 .post-favorite-button { white-space: nowrap; }
 .post-favorite-button[aria-pressed="true"] { color: #854500; font-weight: bold; }
 .post-favorite-status { font-size: 11px; color: #555; overflow-wrap: anywhere; }
+
+/* Cloudflare Turnstile security check (js/turnstile.js) */
+.turnstile-dialog {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 100000;
+  width: min(340px, calc(100vw - 32px));
+}
+.turnstile-dialog .window-body p {
+  margin: 0 0 8px;
+}
+.turnstile-dialog .turnstile-slot:empty {
+  display: none;
+}
