@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
 
+from .bots import is_blocked_crawler
 from .config import Config
 from .db import GuestbookStore
 from .rate_limit import InMemoryRateLimiter
@@ -41,6 +42,7 @@ _MIME_TYPES: dict[str, str] = {
     ".mjs": "application/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".xml": "application/xml; charset=utf-8",
     ".md": "text/markdown; charset=utf-8",
     ".txt": "text/plain; charset=utf-8",
     ".svg": "image/svg+xml",
@@ -58,7 +60,7 @@ _MIME_TYPES: dict[str, str] = {
     ".wav": "audio/wav",
 }
 
-_NO_CACHE_EXTS = frozenset({".html", ".htm", ".js", ".mjs", ".css", ".json", ".txt", ".md"})
+_NO_CACHE_EXTS = frozenset({".html", ".htm", ".js", ".mjs", ".css", ".json", ".xml", ".txt", ".md"})
 _MEDIA_CACHE_EXTS = frozenset(
     {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".mp3", ".ogg", ".wav", ".woff", ".woff2", ".ttf"}
 )
@@ -153,6 +155,12 @@ class GuestbookHTTPServer(ThreadingHTTPServer):
         self.config = config
         self.store = store
         self.rate_limiter = rate_limiter
+        self.request_limiter = InMemoryRateLimiter(
+            window_seconds=60,
+            max_posts=config.request_limit_per_minute,
+            cooldown_seconds=0,
+            salt=config.rate_limit_salt,
+        ) if config.request_limit_per_minute > 0 else None
         self.static_root = config.static_dir.resolve()
         super().__init__(server_address, handler_class)
 
@@ -174,6 +182,8 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Content-Security-Policy", _CSP_HEADER)
+        if urllib.parse.urlsplit(self.path).path.startswith("/api/"):
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
 
     def _send_bytes(
         self,
@@ -231,6 +241,27 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             if first:
                 return first
         return self.client_address[0]
+
+    def _allow_request(self, path: str, *, head_only: bool = False) -> bool:
+        # Let any crawler read its policy and keep health probes independent.
+        if self.command in ("GET", "HEAD") and path in ("/robots.txt", "/healthz"):
+            return True
+        if is_blocked_crawler(self.headers.get("User-Agent", "")):
+            self.close_connection = True
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Crawler access is disabled."}, head_only=head_only)
+            return False
+        if self.server.request_limiter:
+            allowed, retry_after = self.server.request_limiter.check_and_record(self._client_ip())
+            if not allowed:
+                self.close_connection = True
+                self._send_json(
+                    HTTPStatus.TOO_MANY_REQUESTS,
+                    {"error": "Too many requests. Please slow down."},
+                    head_only=head_only,
+                    extra_headers={"Retry-After": str(retry_after)},
+                )
+                return False
+        return True
 
     def _read_chunked_body(self, max_bytes: int) -> Optional[bytes]:
         chunks: list[bytes] = []
@@ -600,6 +631,8 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
     def _dispatch_read(self, *, head_only: bool) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         raw_path = parsed.path
+        if not self._allow_request(raw_path, head_only=head_only):
+            return
 
         if raw_path == "/healthz":
             self._handle_healthz(head_only=head_only)
@@ -630,6 +663,8 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
+        if not self._allow_request(parsed.path):
+            return
         if parsed.path == "/api/visits":
             self._handle_visit_create()
             return
@@ -640,6 +675,8 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
 
     def do_DELETE(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
+        if not self._allow_request(parsed.path):
+            return
         prefix = "/api/guestbook/"
         if parsed.path.startswith(prefix):
             suffix = parsed.path[len(prefix) :]

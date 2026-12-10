@@ -11,6 +11,8 @@ import struct
 import tempfile
 import threading
 import unittest
+import urllib.robotparser
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Optional
 
@@ -45,6 +47,7 @@ class ServerTestHarness:
         rate_limit_cooldown_seconds: int = 10,
         rate_limit_max_posts: int = 5,
         max_body_bytes: int = 196608,
+        request_limit_per_minute: int = 600,
     ) -> None:
         self.config = Config(
             host="127.0.0.1",
@@ -55,6 +58,7 @@ class ServerTestHarness:
             admin_token=admin_token,
             rate_limit_salt="test-salt",
             max_body_bytes=max_body_bytes,
+            request_limit_per_minute=request_limit_per_minute,
             rate_limit_cooldown_seconds=rate_limit_cooldown_seconds,
             rate_limit_max_posts=rate_limit_max_posts,
         )
@@ -230,6 +234,65 @@ class TestServerAPI(unittest.TestCase):
         )
         self.assertEqual(status_bad, 416)
         self.assertEqual(bad_headers.get("content-range"), "bytes */16")
+
+    def test_robots_sitemap_and_training_crawler_filter(self) -> None:
+        source = Path(__file__).resolve().parent.parent / "site"
+        for name in ("robots.txt", "sitemap.xml"):
+            (self.static_dir / name).write_bytes((source / name).read_bytes())
+
+        status, headers, body = self.harness.request("GET", "/robots.txt", headers={"User-Agent": "GPTBot/1.0"})
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["content-type"].startswith("text/plain"))
+        robots = urllib.robotparser.RobotFileParser()
+        robots.parse(body.decode().splitlines())
+        for crawler in ("Googlebot", "bingbot", "OAI-SearchBot", "Claude-SearchBot"):
+            self.assertTrue(robots.can_fetch(crawler, "/"))
+            self.assertTrue(robots.can_fetch(crawler, "/js/main.js"))
+            self.assertFalse(robots.can_fetch(crawler, "/api/guestbook"))
+            status, _, _ = self.harness.request("GET", "/", headers={"User-Agent": crawler})
+            self.assertEqual(status, 200)
+        for crawler in ("GPTBot", "ClaudeBot", "CCBot", "Bytespider", "meta-externalagent", "Google-Extended", "Applebot-Extended"):
+            self.assertFalse(robots.can_fetch(crawler, "/"))
+        for crawler in ("GPTBot/1.0", "Mozilla/5.0 (compatible; ClaudeBot/1.0)", "ccbot/2.0", "Bytespider", "meta-externalagent/1.0"):
+            status, _, _ = self.harness.request("GET", "/", headers={"User-Agent": crawler})
+            self.assertEqual(status, 403)
+        status, _, body = self.harness.request("HEAD", "/", headers={"User-Agent": "GPTBot/1.0"})
+        self.assertEqual(status, 403)
+        self.assertEqual(body, b"")
+        status, _, _ = self.harness.post_json("/api/visits", {}, headers={"User-Agent": "GPTBot/1.0"})
+        self.assertEqual(status, 403)
+        status, headers, body = self.harness.request("GET", "/api/visits")
+        self.assertEqual(json.loads(body)["visits"], 0)
+        self.assertEqual(headers.get("x-robots-tag"), "noindex, nofollow")
+
+        status, headers, body = self.harness.request("GET", "/sitemap.xml")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["content-type"], "application/xml; charset=utf-8")
+        self.assertEqual(headers["cache-control"], "no-cache")
+        root = ET.fromstring(body)
+        urls = [node.text for node in root.findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        self.assertEqual(urls, ["https://pc.starsbit.space/"])
+        self.assertEqual(robots.site_maps(), ["https://pc.starsbit.space/sitemap.xml"])
+        status, _, body = self.harness.request("HEAD", "/sitemap.xml")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, b"")
+
+    def test_origin_request_limit_uses_cloudflare_client_ip(self) -> None:
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, request_limit_per_minute=2)
+        client = {"CF-Connecting-IP": "198.51.100.91"}
+        self.assertEqual(self.harness.request("GET", "/", headers=client)[0], 200)
+        self.assertEqual(self.harness.post_json("/api/visits", {}, headers=client)[0], 200)
+        status, headers, _ = self.harness.post_json("/api/visits", {}, headers=client)
+        self.assertEqual(status, 429)
+        self.assertGreater(int(headers["retry-after"]), 0)
+        status, _, body = self.harness.request("HEAD", "/", headers=client)
+        self.assertEqual(status, 429)
+        self.assertEqual(body, b"")
+        self.assertEqual(self.harness.request("GET", "/healthz", headers=client)[0], 200)
+        status, _, body = self.harness.request("GET", "/api/visits", headers={"CF-Connecting-IP": "198.51.100.92"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["visits"], 1)
 
     def test_visit_counter_reads_increments_concurrency_and_persistence(self) -> None:
         status, headers, body = self.harness.request("GET", "/api/visits")

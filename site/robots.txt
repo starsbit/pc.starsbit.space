@@ -1,0 +1,16 @@
+# Search crawlers may index the site and load assets needed to render it.
+User-agent: *
+Disallow: /api/
+Disallow: /healthz
+
+# Decline bulk training/data collection while keeping search indexing available.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Disallow: /
+
+Sitemap: https://pc.starsbit.space/sitemap.xml

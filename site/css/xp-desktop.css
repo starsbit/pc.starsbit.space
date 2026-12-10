@@ -1717,3 +1717,7 @@ button.xp-power-choice:active:not(:disabled) {
     justify-content: center;
   }
 }
+
+/* A readable fallback for visitors who have JavaScript disabled. */
+.seo-fallback { position: fixed; inset: 0; z-index: 10010; overflow: auto; padding: 28px; background: #ece9d8; color: #222; font: 16px/1.6 Tahoma, sans-serif; }
+.seo-fallback h1 { font-size: 24px; }

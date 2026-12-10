@@ -6,7 +6,7 @@ Visitor counter: {{VISIT_COUNT}}
 
 Hi! I'm stars // starsbit.
 Welcome to my little corner of the internet.
-I am a senior software / machine learning and work in the space domain. 
+I am a senior software / machine learning engineer and work in the space domain. 
 I am interested in wide range of topics including technology, writing, music, games and art.
 
 This is my personal portfolio and a place for my projects and blog posts.

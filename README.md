@@ -55,6 +55,7 @@ docker build -t pc-starsbit-space . && docker run -p 8080:8080 pc-starsbit-space
 | `DB_PATH` | `<DATA_DIR>/guestbook.db` | SQLite database path for Guestbook entries |
 | `ADMIN_TOKEN` | `""` | Optional bearer/header token for Guestbook moderation |
 | `RATE_LIMIT_SALT` | Random per startup | Salt for hashing rate-limit client identifiers |
+| `REQUEST_LIMIT_PER_MINUTE` | `600` | Per-client origin request limit (all GET/HEAD/POST/DELETE requests except reads of robots.txt and healthz); `0` disables |
 
 ## Desktop Easter Eggs
 
@@ -81,3 +82,43 @@ mobile before opening Notepad. Reopening about.txt does not increment it again.
 The shared total persists in the same SQLite database as the guestbook; it counts
 visits, not unique people. `GET /api/visits` reads the total and `POST /api/visits`
 with an empty JSON object records a visit. If unavailable, about.txt displays “unavailable”.
+
+## Crawlers, SEO, and Cloudflare Tunnel
+
+`/robots.txt` allows normal search indexing and rendering assets, excludes APIs and
+health checks, and disallows named training/bulk crawlers. `/sitemap.xml` lists the
+canonical homepage at `https://pc.starsbit.space/`. Desktop windows are not separate
+URLs, so the sitemap does not invent app or blog permalinks. The page includes a
+canonical link, social metadata, and a readable fallback without JavaScript.
+Update the canonical URL, sitemap, and robots.txt together if the hostname changes.
+Submit `https://pc.starsbit.space/sitemap.xml` in Google Search Console.
+
+The origin rejects self-identified GPTBot, ClaudeBot, CCBot, Bytespider, and
+meta-externalagent requests with 403, while allowing them to fetch robots.txt.
+Search crawlers (Googlebot/Bingbot/OAI-SearchBot/Claude-SearchBot) remain allowed.
+These are user-agent filters, not identity verification: a scraper can impersonate
+a browser. The independent request limiter returns 429 with Retry-After when a
+client exceeds REQUEST_LIMIT_PER_MINUTE. It uses CF-Connecting-IP behind the
+Tunnel, falling back to X-Forwarded-For and the connecting IP. Limits are per
+server process and reset on restart. Guestbook posting retains its stricter limit.
+Keep the origin private behind cloudflared so clients cannot bypass the edge or
+supply forged forwarding headers directly. The limit includes asset requests;
+raise it if many legitimate visitors share a public IP.
+
+Cloudflare account settings must be enabled separately; repository changes cannot
+configure your zone. In the Cloudflare dashboard, enable the managed **Block AI
+bots** policy for unwanted collection and review **Bot Fight Mode** (Free) or
+**Super Bot Fight Mode** on eligible plans. Preserve legitimate search crawlers.
+For **Super Bot Fight Mode with Cloudflare Tunnel**, Cloudflare specifically says
+to keep **Definitely automated** set to **Allow**. Use other targeted protections
+rather than changing that category to Block. If you enable Cloudflare-managed
+robots.txt, inspect the final public response to ensure it preserves your search
+policy and sitemap. Do not blanket-challenge robots.txt, sitemap.xml, or verified
+search bots. Optional edge rate-limiting availability depends on your plan.
+
+References:
+- https://developers.cloudflare.com/bots/additional-configurations/custom-rules/
+- https://developers.cloudflare.com/bots/get-started/bot-fight-mode/
+- https://developers.cloudflare.com/use-cases/solutions/stop-malicious-bots/
+- https://developers.cloudflare.com/waf/rate-limiting-rules/
+- https://developers.google.com/search/docs/crawling-indexing/robots/intro

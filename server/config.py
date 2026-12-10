@@ -24,6 +24,7 @@ class Config:
     rate_limit_window_seconds: int = 600
     rate_limit_max_posts: int = 5
     rate_limit_cooldown_seconds: int = 10
+    request_limit_per_minute: int = 600
 
     @classmethod
     def from_env(cls) -> Config:
@@ -53,4 +54,5 @@ class Config:
             db_path=db_path,
             admin_token=admin_token,
             rate_limit_salt=rate_limit_salt,
+            request_limit_per_minute=max(0, int(os.environ.get("REQUEST_LIMIT_PER_MINUTE", "600"))),
         )
