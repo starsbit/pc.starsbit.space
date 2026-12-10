@@ -18,7 +18,7 @@ from .bots import is_blocked_crawler
 from .config import Config
 from .db import GuestbookStore
 from .rate_limit import InMemoryRateLimiter
-from .validation import ValidationError, validate_guestbook_payload
+from .validation import AuthorNameError, ValidationError, validate_guestbook_payload
 
 logger = logging.getLogger(__name__)
 
@@ -423,6 +423,11 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
                 data,
                 max_png_bytes=self.server.config.max_png_bytes,
             )
+        except AuthorNameError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {
+                "error": str(exc), "code": exc.code, "field": "author",
+            })
+            return
         except ValidationError as exc:
             self._send_error_json(HTTPStatus.BAD_REQUEST, str(exc))
             return

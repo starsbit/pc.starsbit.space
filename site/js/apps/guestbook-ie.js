@@ -241,7 +241,19 @@ export function createGuestbookIEApp() {
       authorInput.required = true;
       authorInput.maxLength = 32;
       authorInput.placeholder = 'Your name or handle';
-      authorField.append(authorLabel, authorInput);
+      const authorWarning = document.createElement('small');
+      authorWarning.id = 'gb-author-warning';
+      authorWarning.className = 'gb-field-warning';
+      authorWarning.setAttribute('role', 'alert');
+      authorWarning.hidden = true;
+      authorInput.setAttribute('aria-describedby', authorWarning.id);
+      authorInput.addEventListener('input', () => {
+        authorWarning.hidden = true;
+        authorWarning.textContent = '';
+        authorInput.removeAttribute('aria-invalid');
+        if (statusBox.classList.contains('warning')) setStatus('', '');
+      });
+      authorField.append(authorLabel, authorInput, authorWarning);
 
       // Website
       const webField = document.createElement('div');
@@ -579,7 +591,16 @@ export function createGuestbookIEApp() {
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok) {
             playError();
-            setStatus('error', data.error || `Could not post (HTTP ${resp.status}).`);
+            const errorText = data.error || `Could not post (HTTP ${resp.status}).`;
+            if (data.field === 'author') {
+              authorWarning.textContent = errorText;
+              authorWarning.hidden = false;
+              authorInput.setAttribute('aria-invalid', 'true');
+              setStatus('warning', errorText);
+              authorInput.focus();
+            } else {
+              setStatus('error', errorText);
+            }
             sbLeft.textContent = 'Post rejected';
             return;
           }

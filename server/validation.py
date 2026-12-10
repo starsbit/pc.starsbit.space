@@ -48,6 +48,43 @@ class ValidationError(ValueError):
     """Raised when a guestbook payload fails schema or security validation."""
 
 
+OWNER_RESERVED_NAMES = frozenset({"stars", "starsbit"})
+FORBIDDEN_AUTHOR_NAMES = frozenset({
+    "admin", "administrator", "root", "moderator", "mod", "owner", "staff",
+    "support", "system", "webmaster", "sysadmin", "superuser", "superadmin", "official",
+})
+# Common visual substitutions; this is deliberately not a ban on all non-Latin names.
+_NAME_LOOKALIKES = str.maketrans({
+    "а": "a", "е": "e", "і": "i", "о": "o", "р": "p", "с": "c", "ѕ": "s", "х": "x", "у": "y",
+    "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t",
+})
+
+
+class AuthorNameError(ValidationError):
+    """A name-policy error that clients can attach to the author field."""
+
+    def __init__(self, message: str, code: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def validate_author_name(author: str) -> None:
+    normalized = unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", author).casefold())
+    # Ignore decoration, combining accents, separators, and invisible formatting.
+    compact = "".join(ch for ch in normalized if ch.isalnum()).rstrip("0123456789")
+    key = compact.translate(_NAME_LOOKALIKES)
+    if key in OWNER_RESERVED_NAMES:
+        raise AuthorNameError(
+            "This name is reserved for the site owner. Please choose another name.",
+            "author_reserved",
+        )
+    if key in FORBIDDEN_AUTHOR_NAMES:
+        raise AuthorNameError(
+            "Names that suggest an administrator, moderator, or system account are not allowed. Please choose another name.",
+            "author_forbidden",
+        )
+
+
 def _has_control_chars(value: str, *, allow_newline: bool = False) -> bool:
     for ch in value:
         if allow_newline and ch == "\n":
@@ -140,6 +177,7 @@ def validate_guestbook_payload(data: object, max_png_bytes: int = 131072) -> dic
     author = _strip_control_chars(raw_author).strip()
     if not (1 <= len(author) <= 32):
         raise ValidationError("Author must be between 1 and 32 characters.")
+    validate_author_name(author)
 
     website = _validate_website(data.get("website"))
 

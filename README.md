@@ -122,3 +122,37 @@ References:
 - https://developers.cloudflare.com/use-cases/solutions/stop-malicious-bots/
 - https://developers.cloudflare.com/waf/rate-limiting-rules/
 - https://developers.google.com/search/docs/crawling-indexing/robots/intro
+
+## Guestbook names and owner identity
+
+Public submissions reserve `stars` and `starsbit` for the owner. Staff/system names
+such as admin, administrator, root, moderator, mod, owner, staff, support, system,
+webmaster, sysadmin, superuser, superadmin, and official are blocked. Checks fold
+case, Unicode compatibility forms, accents, punctuation, spaces, invisible
+formatting, common lookalike characters/leetspeak, and trailing ASCII digits.
+The normalized whole name is checked, so ordinary names such as RootBeer are not
+blocked for merely containing a reserved word. This catches common disguises,
+not every possible Unicode impersonation. Existing entries are not rewritten.
+
+The API rejects these names before storing a post or consuming the guestbook
+posting quota. Name rejections return HTTP 400 with `field: "author"` and a
+machine-readable `author_reserved` or `author_forbidden` code. The frontend shows
+the server warning by the name field, focuses it, and preserves the message and
+Paint attachment so the visitor can correct the name and retry.
+
+Owner authentication has not been added: even a request using the moderation
+ADMIN_TOKEN cannot post under a reserved name through the public endpoint.
+Options for authenticated owner posting:
+
+1. Recommended for the existing Tunnel: a private owner page/API behind Cloudflare
+   Access restricted to your identity. Validate the Access JWT signature,
+   issuer, audience, expiry, and allowed identity before using a server-chosen
+   reserved author name. Never trust an email header or `is_owner` body flag alone.
+2. A small private CLI/script with a separate owner-only bearer token held in a
+   server environment variable. Simpler than a browser login; do not embed the
+   token in the frontend or URL, and do not reuse the moderation token.
+3. A dedicated owner login with a passkey and server-side session. More work,
+   but convenient if an admin interface grows beyond posting to the guestbook.
+
+Cloudflare Access JWT validation:
+https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/

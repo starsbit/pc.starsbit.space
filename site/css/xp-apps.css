@@ -2135,3 +2135,7 @@ button.dp-wp-item.selected:active:not(:disabled) {
 
 .clippy-tip-text { line-height: 1.45; }
 .clippy-load-error { position: fixed; right: 16px; bottom: 45px; z-index: 8800; background: #ffc; color: #222; padding: 12px; border: 1px solid #555; border-radius: 6px; }
+
+.gb-field-warning { color: #854500; line-height: 1.4; }
+.gb-status.warning { background: #fff4ce; border: 1px solid #c69b32; color: #754600; }
+.gb-field input[aria-invalid="true"] { border-color: #b87900; }

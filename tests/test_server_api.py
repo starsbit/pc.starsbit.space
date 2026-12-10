@@ -19,6 +19,7 @@ from typing import Any, Optional
 from server.app import create_server
 from server.config import Config
 from server.rate_limit import InMemoryRateLimiter
+from server.validation import AuthorNameError, validate_guestbook_payload
 
 
 def _make_png_bytes(width: int = 2, height: int = 2) -> bytes:
@@ -323,6 +324,53 @@ class TestServerAPI(unittest.TestCase):
         status, _, body = self.harness.request("GET", "/api/visits")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["visits"], 13)
+
+    def test_author_name_normalization_and_non_reserved_names(self) -> None:
+        owner_variants = [
+            "stars", "StarsBit", " STARS ", "s.t.a.r.s.b.i.t", "stars_bit123",
+            "ｓｔａｒｓｂｉｔ", "sta\u200brsbit", "stársbit", "st4rsb1t", "ѕtаrsbіt",
+        ]
+        staff_variants = [
+            "admin", " ROOT ", "Administrator", "mod", "moderator", "staff",
+            "support", "system", "webmaster", "sysadmin", "superuser", "official",
+            "ＡＤＭＩＮ", "a.d.m.i.n", "ad\u200dmin", "r00t", "admin42",
+        ]
+        for names, code in ((owner_variants, "author_reserved"), (staff_variants, "author_forbidden")):
+            for name in names:
+                with self.subTest(name=name):
+                    with self.assertRaises(AuthorNameError) as raised:
+                        validate_guestbook_payload({"author": name, "message": "Hello"})
+                    self.assertEqual(raised.exception.code, code)
+        for name in ("Alice", "RootBeer", "Modern Art", "Stargazer", "星の旅人", "София"):
+            with self.subTest(name=name):
+                result = validate_guestbook_payload({"author": name, "message": "Hello"})
+                self.assertEqual(result["author"], name)
+
+    def test_reserved_names_return_field_errors_without_spending_post_quota(self) -> None:
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, rate_limit_max_posts=1)
+        headers = {
+            "CF-Connecting-IP": "198.51.100.70",
+            "Authorization": "Bearer test-admin-secret",
+            "Cf-Access-Authenticated-User-Email": "stars@example.com",
+        }
+        for name, code in (("stars", "author_reserved"), ("STARSBIT", "author_reserved"), ("admin", "author_forbidden"), ("r00t", "author_forbidden")):
+            status, _, data = self.harness.post_json(
+                "/api/guestbook",
+                {"author": name, "message": "Hello", "is_owner": True},
+                headers=headers,
+            )
+            self.assertEqual(status, 400)
+            self.assertEqual(data["field"], "author")
+            self.assertEqual(data["code"], code)
+            self.assertIn("choose another name", data["error"])
+        _, _, body = self.harness.request("GET", "/api/guestbook")
+        self.assertEqual(json.loads(body)["total"], 0)
+        status, _, data = self.harness.post_json(
+            "/api/guestbook", {"author": "Visitor", "message": "Hello"}, headers=headers,
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(data["entry"]["author"], "Visitor")
 
     def test_guestbook_crud_pagination_and_persistence(self) -> None:
         status, headers, raw = self.harness.request("GET", "/api/guestbook")
