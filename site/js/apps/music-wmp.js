@@ -88,19 +88,9 @@ export function createMusicWmpApp() {
       emptyOverlay.className = 'wmp-empty-overlay';
 
       const emptyTitle = document.createElement('strong');
-      emptyTitle.textContent = 'No tracks configured in content/music.json';
+      emptyTitle.textContent = 'Loading playlist…';
       const emptyDesc = document.createElement('p');
-      emptyDesc.append(
-        document.createTextNode('Drop '),
-        (() => { const c = document.createElement('code'); c.textContent = '.mp3'; return c; })(),
-        document.createTextNode(', '),
-        (() => { const c = document.createElement('code'); c.textContent = '.ogg'; return c; })(),
-        document.createTextNode(', or '),
-        (() => { const c = document.createElement('code'); c.textContent = '.wav'; return c; })(),
-        document.createTextNode(' files into '),
-        (() => { const c = document.createElement('code'); c.textContent = 'site/content/music/'; return c; })(),
-        document.createTextNode(' or load local audio files right now:'),
-      );
+      emptyDesc.textContent = 'Your tracks will appear here shortly.';
       const openLocalMainBtn = document.createElement('button');
       openLocalMainBtn.type = 'button';
       openLocalMainBtn.className = 'wmp-local-btn';
@@ -144,7 +134,7 @@ export function createMusicWmpApp() {
 
       const plFoot = document.createElement('div');
       plFoot.className = 'wmp-playlist-foot';
-      plFoot.textContent = '0 tracks';
+      plFoot.textContent = 'Loading…';
 
       playlistPane.append(plHead, plItemsEl, plActions, plFoot);
       main.append(stage, playlistPane);
@@ -224,6 +214,7 @@ export function createMusicWmpApp() {
       audio.volume = 0.8;
 
       let tracks = [];
+      let playlistState = 'loading';
       let currentIndex = -1;
       let isShuffle = false;
       let isRepeat = false;
@@ -266,11 +257,20 @@ export function createMusicWmpApp() {
         plFoot.textContent = `${tracks.length} track(s)`;
 
         if (!tracks.length) {
+          if (playlistState === 'error') {
+            emptyTitle.textContent = 'Could not load the playlist';
+            emptyDesc.textContent = 'Try reopening Media Player, or open an audio file from your computer.';
+          } else if (playlistState === 'ready') {
+            emptyTitle.textContent = 'Your playlist is empty';
+            emptyDesc.textContent = 'Open an audio file from your computer to get started.';
+          }
           const hint = document.createElement('div');
           hint.style.padding = '8px';
           hint.style.color = '#9cb8eb';
           hint.style.fontSize = '11px';
-          hint.textContent = 'Playlist is empty. Load local audio files or add tracks to music.json.';
+          hint.textContent = playlistState === 'error'
+            ? 'Playlist unavailable. You can still open local audio files.'
+            : 'No tracks in the playlist yet.';
           plItemsEl.appendChild(hint);
           return;
         }
@@ -618,6 +618,7 @@ export function createMusicWmpApp() {
       fetch('content/music.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((data) => {
+          playlistState = 'ready';
           const rawTracks = Array.isArray(data.tracks) ? data.tracks : [];
           tracks = rawTracks.filter((t) => t && safeAudioSrc(t.src));
           renderPlaylist();
@@ -626,6 +627,7 @@ export function createMusicWmpApp() {
           }
         })
         .catch(() => {
+          playlistState = 'error';
           tracks = [];
           renderPlaylist();
         });

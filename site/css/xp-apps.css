@@ -1223,6 +1223,12 @@ button.pic-thumb-card.selected:active:not(:disabled) {
   color: #d6e6ff;
 }
 
+/* Author display:flex rules must not override the HTML hidden attribute. */
+.wmp-empty-overlay[hidden],
+.wmp-playlist[hidden] {
+  display: none;
+}
+
 .wmp-empty-overlay p {
   margin: 0;
   max-width: 310px;
