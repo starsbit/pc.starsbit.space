@@ -2,11 +2,18 @@
   "note": "Drop your own .mp3, .ogg, or .wav audio files into site/content/music/ and add entries to 'tracks' below (see site/content/music/README.txt). You can also click 'Open Local Audio File...' inside Windows Media Player to play any audio file from your computer.",
   "tracks": [
     {
-     "id": "tori-no-uta",
-     "title": "鳥の詩",
-     "artist": "VISUAL ARTS",
-     "album": "AIR Original SoundTrack",
-     "src": "content/music/鳥の詩.mp3"
-   }
+      "id": "tori-no-uta",
+      "title": "鳥の詩",
+      "artist": "VISUAL ARTS",
+      "album": "AIR Original SoundTrack",
+      "src": "content/music/鳥の詩.mp3"
+    },
+    {
+      "id": "sorrow-2012",
+      "title": "Sorrow (2012)",
+      "artist": "hil",
+      "album": "Fate/stay night [Réalta Nua] Soundtrack Reproduction",
+      "src": "content/music/Sorrow (2012).mp3"
+    }
   ]
 }
