@@ -5,5 +5,6 @@
 <rect x="30" y="2" width="56" height="27" fill="#202020"/>
 <rect x="2" y="2" width="84" height="1" fill="#ffffff" opacity=".35"/>
 <text x="14.5" y="19.1" font-size="10" font-weight="bold" fill="#000" text-anchor="middle">k3s</text>
-<text x="58.5" y="14.3" font-size="8" fill="#ffc61c" text-anchor="middle">self-hosted</text><text x="58.5" y="22.3" font-size="8" fill="#ffc61c" text-anchor="middle">in my homelab</text>
+<text x="58" y="13.5" font-size="6.5" font-weight="bold" fill="#ffc61c" text-anchor="middle">SELF-HOSTED</text>
+<text x="58" y="23" font-size="8" fill="#ffc61c" text-anchor="middle">HOMELAB</text>
 </svg>

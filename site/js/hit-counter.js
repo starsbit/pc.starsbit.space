@@ -5,14 +5,7 @@ const DIGITS = 7;
 
 const BADGES = [
   { src: 'assets/badges/starsbit.svg', alt: 'starsbit.moe', href: 'https://starsbit.moe/' },
-  { src: 'assets/badges/ie6.svg', alt: 'Best viewed with Internet Explorer 6 at 1024x768' },
-  { src: 'assets/badges/notepad.svg', alt: 'Made with Notepad' },
-  { src: 'assets/badges/python.svg', alt: 'Powered by Python' },
   { src: 'assets/badges/k3s.svg', alt: 'Self-hosted on k3s' },
-  { src: 'assets/badges/bardle.svg', alt: 'Play Bardle', app: 'bardle' },
-  { src: 'assets/badges/aniranker.svg', alt: 'AniRanker', app: 'aniranker' },
-  { src: 'assets/badges/higurashi.svg', alt: 'When They Cry: higurashi.moe', href: 'https://higurashi.moe/' },
-  { src: 'assets/badges/zukan.svg', alt: 'zukan.starsbit.moe', href: 'https://zukan.starsbit.moe/' },
   { src: 'assets/badges/noai.svg', alt: 'No AI training' },
 ];
 
