@@ -1,5 +1,5 @@
 # pc.starsbit.space v1.0 is live!
 
-The first version of my little Windows XP desktop is here: a guestbook, Paint, photos, music, and a few nostalgic surprises.
+The first version of my blog is released! Themed after Windows XP (with a few tweaks). This used to be my first operating system back in the days!
 
-Have a look around, leave a message or a doodle, and click Clippy Help if you need a hand. Thanks for stopping by!
+Please take a look around and maybe leave a comment on the guestbook if you want to say hi!
