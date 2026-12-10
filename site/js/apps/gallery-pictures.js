@@ -176,9 +176,6 @@ export function createGalleryPicturesApp() {
       container.appendChild(root);
 
       let galleryItems = [];
-      let galleryStatus = 'Loading pictures from Zukan…';
-      let closed = false;
-      const request = new AbortController();
       const wallpaperItems = WALLPAPERS.filter((w) => w.src).map((w) => ({
         id: `wp-${w.id}`,
         wallpaperId: w.id,
@@ -283,14 +280,21 @@ export function createGalleryPicturesApp() {
           heading.textContent = 'This folder is empty';
 
           const desc = document.createElement('p');
-          desc.textContent = galleryStatus || 'This Zukan album has no pictures yet.';
-          if (galleryStatus) heading.textContent = 'My Pictures — Zukan';
-          const retryBtn = document.createElement('button');
-          retryBtn.type = 'button';
-          retryBtn.textContent = 'Refresh pictures';
-          retryBtn.disabled = galleryStatus === 'Loading pictures from Zukan…';
-          retryBtn.addEventListener('click', loadGallery);
-          box.append(retryBtn);
+          desc.append(
+            document.createTextNode('Drop your own photos into '),
+            (() => {
+              const c = document.createElement('code');
+              c.textContent = 'site/content/gallery/';
+              return c;
+            })(),
+            document.createTextNode(' and list them in '),
+            (() => {
+              const c = document.createElement('code');
+              c.textContent = 'site/content/gallery.json';
+              return c;
+            })(),
+            document.createTextNode(' to display them here.'),
+          );
 
           const browseWpBtn = document.createElement('button');
           browseWpBtn.type = 'button';
@@ -402,7 +406,7 @@ export function createGalleryPicturesApp() {
           const frame = document.createElement('div');
           frame.className = 'pic-thumb-frame';
           const img = document.createElement('img');
-          img.src = item.thumbnail || item.src;
+          img.src = item.src;
           img.alt = item.title;
           img.loading = 'lazy';
           frame.appendChild(img);
@@ -529,29 +533,19 @@ export function createGalleryPicturesApp() {
         render();
       });
 
-      async function loadGallery() {
-        galleryStatus = 'Loading pictures from Zukan…';
-        render();
-        try {
-          const response = await fetch('/api/gallery', { signal: request.signal });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const data = await response.json();
-          if (closed) return;
+      fetch('content/gallery.json')
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then((data) => {
           galleryItems = Array.isArray(data.items) ? data.items : [];
-          galleryStatus = data.configured === false
-            ? 'The Zukan picture album has not been connected yet.' : '';
-        } catch (error) {
-          if (closed || error.name === 'AbortError') return;
-          galleryStatus = 'Zukan is unavailable right now. Please try again in a moment.';
-        }
-        render();
-      }
-      loadGallery();
+          render();
+        })
+        .catch(() => {
+          galleryItems = [];
+          render();
+        });
 
       return {
         onClose() {
-          closed = true;
-          request.abort();
           stopSlideshow();
         },
       };

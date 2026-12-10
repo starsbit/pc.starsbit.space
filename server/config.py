@@ -25,8 +25,6 @@ class Config:
     rate_limit_max_posts: int = 5
     rate_limit_cooldown_seconds: int = 10
     request_limit_per_minute: int = 600
-    zukan_album_id: str = ""
-    zukan_api_key: str = ""
     turnstile_site_key: str = ""
     turnstile_secret_key: str = ""
 
@@ -63,8 +61,6 @@ class Config:
             admin_token=admin_token,
             rate_limit_salt=rate_limit_salt,
             request_limit_per_minute=max(0, int(os.environ.get("REQUEST_LIMIT_PER_MINUTE", "600"))),
-            zukan_album_id=os.environ.get("ZUKAN_ALBUM_ID", "").strip(),
-            zukan_api_key=os.environ.get("ZUKAN_API_KEY", "").strip(),
             turnstile_site_key=os.environ.get("TURNSTILE_SITE_KEY", "").strip(),
             turnstile_secret_key=os.environ.get("TURNSTILE_SECRET_KEY", "").strip(),
         )

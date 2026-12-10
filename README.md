@@ -38,7 +38,7 @@ node --test tests/test_music_analysis.mjs
 ## Customizing Content
 
 - **About bio:** Edit `site/content/about.txt`
-- **Gallery images:** Set `ZUKAN_ALBUM_ID` to the UUID of the Zukan album to publish in My Pictures. Pictures and GIFs are loaded through the Zukan API, including all cursor pages; no gallery.json edits are needed. Set `ZUKAN_API_KEY` on the server if the instance requires authentication (the current instance does). Only publish an album whose contents you intend to expose to all visitors. Credentials never reach the browser. The server caches album metadata for five minutes and serves only images in that album. Empty, unconfigured, and unavailable albums have separate messages with a refresh button.
+- **Gallery images:** Drop `.jpg`, `.jpeg`, `.png`, `.webp`, or `.gif` files in `site/content/gallery/` and register them in `site/content/gallery.json`
 - **Music tracks:** Drop `.mp3`, `.ogg`, or `.wav` files in `site/content/music/` and register them in `site/content/music.json`
 - **Blog posts:** Add a `.md` file in `site/content/blog/` and register it in `site/content/blog/index.json`
 
@@ -59,8 +59,6 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 | `STATIC_DIR` | `./site` (`/app/site` in Docker) | Static frontend directory |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Persistent data directory |
 | `DB_PATH` | `<DATA_DIR>/guestbook.db` | SQLite database path for Guestbook entries |
-| `ZUKAN_ALBUM_ID` | `""` | UUID of the Zukan album to publish in My Pictures |
-| `ZUKAN_API_KEY` | `""` | Optional server-only Zukan API key for the authenticated API |
 | `ADMIN_TOKEN` | `""` | Optional token for Guestbook moderation and owner posting |
 | `RATE_LIMIT_SALT` | Random per startup | Salt for hashing rate-limit client identifiers |
 | `TURNSTILE_SITE_KEY` | `""` | Cloudflare Turnstile site key, served to the frontend via `GET /api/config` |
