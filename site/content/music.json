@@ -14,6 +14,69 @@
       "artist": "hil",
       "album": "Fate/stay night [Réalta Nua] Soundtrack Reproduction",
       "src": "content/music/Sorrow (2012).mp3"
+    },
+    {
+      "id": "alicemagic",
+      "title": "Alicemagic",
+      "artist": "Rita",
+      "album": "リトルバスターズ! Original Soundtrack",
+      "src": "content/music/Alicemagic.mp3"
+    },
+    {
+      "id": "last-regrets-full-chorus-version",
+      "title": "Last regrets (Full Chorus Version)",
+      "artist": "彩菜",
+      "album": "Kanon ORIGINAL SOUNDTRACK",
+      "src": "content/music/Last regrets (Full Chorus Version).mp3"
+    },
+    {
+      "id": "song-for-friends",
+      "title": "Song for friends",
+      "artist": "Rita",
+      "album": "リトルバスターズ! Original Soundtrack",
+      "src": "content/music/Song for friends.mp3"
+    },
+    {
+      "id": "tractatus-logico-philosophicus",
+      "title": "Tractatus Logico-philosophicus",
+      "artist": "Matsumoto Fuminori",
+      "album": "素晴らしき日々〜不連続存在〜 サウンドトラックCD",
+      "src": "content/music/Tractatus Logico-philosophicus.mp3"
+    },
+    {
+      "id": "you-vocal-version",
+      "title": "You (Vocal Version)",
+      "artist": "dai",
+      "album": "Thanks You",
+      "src": "content/music/You (Vocal Version).mp3"
+    },
+    {
+      "id": "lastendconductor",
+      "title": "lastendconductor",
+      "artist": "zts",
+      "album": "Umineko no Naku Koro ni Chiru musicbox Red",
+      "src": "content/music/lastendconductor.mp3"
+    },
+    {
+      "id": "worldenddominator",
+      "title": "worldenddominator",
+      "artist": "zts",
+      "album": "Umineko no Naku Koro ni musicbox Red",
+      "src": "content/music/worldenddominator.mp3"
+    },
+    {
+      "id": "megumeru",
+      "title": "メグメル",
+      "artist": "eufonius",
+      "album": "CLANNAD ORIGINAL SOUNDTRACK",
+      "src": "content/music/メグメル.mp3"
+    },
+    {
+      "id": "yoru-no-himawari",
+      "title": "夜の向日葵",
+      "artist": "Matsumoto Fuminori",
+      "album": "素晴らしき日々〜不連続存在〜 サウンドトラックCD",
+      "src": "content/music/夜の向日葵.mp3"
     }
   ]
 }
