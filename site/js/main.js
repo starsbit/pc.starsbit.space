@@ -210,7 +210,7 @@ function boot() {
 
   function startScreensaver(modeOverride) {
     if (!ssOverlay || !ssCanvas) return;
-    const mode = modeOverride || getPrefs().screensaver || 'starfield';
+    const mode = modeOverride || getPrefs().screensaver || 'bounce';
     if (mode === 'none') return;
 
     ssOverlay.hidden = false;
@@ -293,11 +293,11 @@ function boot() {
     playClick();
     if (shutdownOverlay) shutdownOverlay.hidden = true;
     const prefMode = getPrefs().screensaver;
-    startScreensaver(prefMode === 'none' ? 'starfield' : prefMode);
+    startScreensaver(prefMode === 'none' ? 'bounce' : prefMode);
   });
 
   on('preview-screensaver', (mode) => {
-    startScreensaver(mode === 'none' ? 'starfield' : mode);
+    startScreensaver(mode === 'none' ? 'bounce' : mode);
   });
 
   function resetIdleTimer() {

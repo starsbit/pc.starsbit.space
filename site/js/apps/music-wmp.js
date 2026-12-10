@@ -205,13 +205,26 @@ export function createMusicWmpApp() {
       transportRow.append(transportBtns, volWrap);
       controls.append(seekRow, transportRow);
 
-      root.append(topStrip, main, controls, fileInput);
+      const playbackStatus = document.createElement('div');
+      playbackStatus.className = 'wmp-playback-status';
+      playbackStatus.hidden = true;
+      playbackStatus.setAttribute('role', 'status');
+      const playbackMessage = document.createElement('span');
+      const openTrackLink = document.createElement('a');
+      openTrackLink.textContent = 'Open track directly';
+      openTrackLink.target = '_blank';
+      openTrackLink.rel = 'noopener noreferrer';
+      openTrackLink.hidden = true;
+      playbackStatus.append(playbackMessage, openTrackLink);
+      root.append(topStrip, main, playbackStatus, controls, fileInput);
       container.appendChild(root);
 
       // Audio + State
       const audio = new Audio();
       audio.preload = 'metadata';
       audio.volume = 0.8;
+      audio.hidden = true;
+      root.appendChild(audio);
 
       let tracks = [];
       let playlistState = 'loading';
@@ -222,33 +235,105 @@ export function createMusicWmpApp() {
       let playlistVisible = true;
       let visMode = 'bars';
       const objectUrls = [];
+      let closed = false;
+      let playAttempt = 0;
+      let playbackError = false;
 
-      // Web Audio Analyser (created lazily on first user play gesture)
+      // Analyse a captured copy when supported. Native audio always owns playback;
+      // a blocked, suspended, or unavailable visualizer must never silence it.
       let audioCtx = null;
       let analyser = null;
+      let analysisStream = null;
+      let analysisSource = null;
       let freqData = null;
       let timeData = null;
       let analyserFailed = false;
 
-      function ensureAnalyser() {
-        if (analyser || analyserFailed) return;
+      function resetAnalyser() {
+        analysisSource?.disconnect();
+        analyser?.disconnect();
+        analysisStream?.getTracks().forEach((track) => track.stop());
+        analysisStream = null;
+        analysisSource = null;
+        analyser = null;
+        freqData = null;
+        timeData = null;
+      }
+
+      function prepareAnalyser() {
+        if (closed || analyserFailed) return;
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) {
+        if (!Ctx || !(audio.captureStream || audio.mozCaptureStream)) {
           analyserFailed = true;
           return;
         }
         try {
-          audioCtx = new Ctx();
-          const source = audioCtx.createMediaElementSource(audio);
-          analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 128;
-          source.connect(analyser);
-          analyser.connect(audioCtx.destination);
-          freqData = new Uint8Array(analyser.frequencyBinCount);
-          timeData = new Uint8Array(analyser.fftSize);
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state !== 'running') {
+            audioCtx.resume().catch(() => {
+              analyserFailed = true;
+              resetAnalyser();
+            });
+          }
         } catch {
           analyserFailed = true;
+          resetAnalyser();
         }
+      }
+
+      function ensureAnalyser() {
+        if (closed || !audioCtx || analyser || analysisStream || analyserFailed) return;
+        try {
+          const capture = audio.captureStream || audio.mozCaptureStream;
+          const stream = capture.call(audio);
+          analysisStream = stream;
+          const connect = () => {
+            if (closed || analysisStream !== stream || analyser || analyserFailed || !stream.getAudioTracks().length) return;
+            try {
+              analysisSource = audioCtx.createMediaStreamSource(stream);
+              analyser = audioCtx.createAnalyser();
+              analyser.fftSize = 128;
+              analysisSource.connect(analyser);
+              // AnalyserNode does not need an output connection. Connecting it
+              // to the speakers would play a duplicate of the native audio.
+              freqData = new Uint8Array(analyser.frequencyBinCount);
+              timeData = new Uint8Array(analyser.fftSize);
+            } catch {
+              analyserFailed = true;
+              resetAnalyser();
+            }
+          };
+          stream.addEventListener('addtrack', connect, { once: true });
+          connect();
+        } catch {
+          analyserFailed = true;
+          resetAnalyser();
+        }
+      }
+
+      function setPlaybackStatus(message = '', error = false) {
+        playbackError = error;
+        playbackStatus.hidden = !message;
+        playbackStatus.classList.toggle('error', error);
+        playbackMessage.textContent = message;
+        openTrackLink.hidden = !error || !audio.src;
+        if (audio.src) openTrackLink.href = audio.src;
+      }
+
+      function showPlaybackFailure(error) {
+        if (closed || error?.name === 'AbortError') return;
+        let message = 'The audio could not be played. Try opening the track directly in your regular browser.';
+        if (error?.name === 'NotAllowedError') {
+          message = 'This browser blocked playback. If you are using VS Code’s embedded browser, open the site in your regular browser and press Play.';
+        } else if (error?.name === 'NotSupportedError' || audio.error?.code === 4) {
+          message = 'The track is unavailable or this browser cannot play its format. Try opening the track directly in your regular browser.';
+        } else if (audio.error?.code === 2) {
+          message = 'The audio file could not be loaded. Check your connection or try opening the track directly.';
+        } else if (audio.error?.code === 3) {
+          message = 'This browser could not decode the audio. Try opening the track directly in your regular browser.';
+        }
+        setPlaybackStatus(message, true);
+        updatePlayButton();
       }
 
       function renderPlaylist() {
@@ -312,7 +397,7 @@ export function createMusicWmpApp() {
       }
 
       function loadTrack(idx, autoplay = false) {
-        if (idx < 0 || idx >= tracks.length) return;
+        if (closed || idx < 0 || idx >= tracks.length) return;
         const track = tracks[idx];
         const safeSrc = safeAudioSrc(track.src);
         if (!safeSrc) {
@@ -320,8 +405,11 @@ export function createMusicWmpApp() {
           trackTitleEl.textContent = 'Invalid Track Path';
           return;
         }
+        playAttempt++;
+        resetAnalyser();
         currentIndex = idx;
         audio.src = safeSrc;
+        setPlaybackStatus('Loading audio…');
         audio.load();
         trackTitleEl.textContent = track.title || 'Untitled Track';
         trackArtistEl.textContent = [track.artist, track.album].filter(Boolean).join(' — ') || 'Windows Media Player';
@@ -345,12 +433,15 @@ export function createMusicWmpApp() {
           openLocalPicker();
           return;
         }
-        ensureAnalyser();
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
-        audio.play().then(updatePlayButton).catch(() => {
+        const attempt = ++playAttempt;
+        setPlaybackStatus('Starting playback…');
+        prepareAnalyser();
+        audio.play().then(() => {
+          if (closed || attempt !== playAttempt) return;
+          setPlaybackStatus();
           updatePlayButton();
+        }).catch((error) => {
+          if (attempt === playAttempt) showPlaybackFailure(error);
         });
       }
 
@@ -441,7 +532,9 @@ export function createMusicWmpApp() {
 
       stopBtn.addEventListener('click', () => {
         playClick();
+        playAttempt++;
         audio.pause();
+        setPlaybackStatus();
         audio.currentTime = 0;
         updateReadout();
         updatePlayButton();
@@ -504,7 +597,16 @@ export function createMusicWmpApp() {
       });
 
       audio.addEventListener('timeupdate', updateReadout);
-      audio.addEventListener('loadedmetadata', updateReadout);
+      audio.addEventListener('loadedmetadata', () => {
+        updateReadout();
+        if (!playbackError) setPlaybackStatus();
+      });
+      audio.addEventListener('playing', () => {
+        if (closed) return;
+        setPlaybackStatus();
+        ensureAnalyser();
+      });
+      audio.addEventListener('error', () => showPlaybackFailure(audio.error));
       audio.addEventListener('ended', () => playNext(true));
       audio.addEventListener('play', updatePlayButton);
       audio.addEventListener('pause', updatePlayButton);
@@ -618,6 +720,7 @@ export function createMusicWmpApp() {
       fetch('content/music.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((data) => {
+          if (closed) return;
           playlistState = 'ready';
           const rawTracks = Array.isArray(data.tracks) ? data.tracks : [];
           tracks = rawTracks.filter((t) => t && safeAudioSrc(t.src));
@@ -627,6 +730,7 @@ export function createMusicWmpApp() {
           }
         })
         .catch(() => {
+          if (closed) return;
           playlistState = 'error';
           tracks = [];
           renderPlaylist();
@@ -634,6 +738,9 @@ export function createMusicWmpApp() {
 
       return {
         onClose() {
+          closed = true;
+          playAttempt++;
+          resetAnalyser();
           cancelAnimationFrame(rafId);
           audio.pause();
           audio.removeAttribute('src');

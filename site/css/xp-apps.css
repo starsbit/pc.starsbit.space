@@ -2145,3 +2145,8 @@ button.dp-wp-item.selected:active:not(:disabled) {
 .gb-field-warning { color: #854500; line-height: 1.4; }
 .gb-status.warning { background: #fff4ce; border: 1px solid #c69b32; color: #754600; }
 .gb-field input[aria-invalid="true"] { border-color: #b87900; }
+
+.wmp-playback-status { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: #142854; color: #d6e6ff; font-size: 11px; line-height: 1.4; }
+.wmp-playback-status[hidden], .wmp-playback-status a[hidden] { display: none; }
+.wmp-playback-status.error { background: #fff4ce; color: #754600; }
+.wmp-playback-status a { color: #0756b5; font-weight: bold; }

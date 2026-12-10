@@ -305,7 +305,7 @@ export function createDisplayPropsApp() {
         previewBtn.disabled = draft.screensaver === 'none';
         previewBtn.addEventListener('click', () => {
           playClick();
-          const mode = draft.screensaver === 'none' ? 'starfield' : draft.screensaver;
+          const mode = draft.screensaver === 'none' ? 'bounce' : draft.screensaver;
           emit('preview-screensaver', mode);
         });
 

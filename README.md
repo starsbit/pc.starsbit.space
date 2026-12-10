@@ -156,3 +156,13 @@ Options for authenticated owner posting:
 
 Cloudflare Access JWT validation:
 https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+
+## Audio playback
+
+Media Player uses native HTML audio output. Where captureStream is available,
+the visualizer analyses a captured copy; it never redirects sound through an
+AudioContext. Browsers without capture support use the existing decorative
+visualizations, and Web Audio failures do not prevent music playback.
+Playback rejection, loading, and decode errors appear inside the player with an
+“Open track directly” link. For VS Code embedded previews that block playback,
+open the page or audio track in a regular browser and press Play.

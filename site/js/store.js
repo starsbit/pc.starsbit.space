@@ -29,7 +29,7 @@ const DEFAULT_PREFS = {
   wallpaperPosition: 'stretch', // 'stretch' | 'center' | 'tile'
   theme: 'blue',
   soundEnabled: true,
-  screensaver: 'starfield', // 'none' | 'starfield' | 'bounce'
+  screensaver: 'bounce', // 'none' | 'starfield' | 'bounce'
   blogRead: {},
 };
 
