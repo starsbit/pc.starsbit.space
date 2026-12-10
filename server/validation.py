@@ -33,7 +33,6 @@ ALLOWED_MOODS = (
     "coding",
     "gaming",
     "listening",
-    "nostalgic",
     "sleepy",
     "hyped",
 )

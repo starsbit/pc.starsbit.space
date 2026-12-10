@@ -19,7 +19,6 @@ export const MOOD_LIST = [
   { id: 'anxious', label: 'Anxious', emoji: '(；・∀・)' },
   { id: 'angry', label: 'Angry', emoji: '(＃｀д´)ﾉ' },
   { id: 'shy', label: 'Shy', emoji: '(⁄ ⁄•⁄ω⁄•⁄ ⁄)' },
-  { id: 'nostalgic', label: 'Nostalgic', emoji: '(´；ω；｀)' },
 ];
 
 const VALID_IDS = new Set(AVATAR_LIST.map((a) => a.id));

@@ -19,7 +19,7 @@ export function initWindowsUpdate(wm) {
       const root = document.createElement('div');
       root.className = 'egg-update';
       const heading = document.createElement('h2');
-      heading.textContent = 'Keep your nostalgia up to date';
+      heading.textContent = 'Keep your system up to date';
       const status = document.createElement('p');
       status.setAttribute('role', 'status');
       const list = document.createElement('ul');
@@ -49,14 +49,14 @@ export function initWindowsUpdate(wm) {
         status.textContent = data.commits.length ? 'Important updates are available.' : 'No updates to display yet.';
         install.disabled = !data.commits.length;
         if (read(INSTALLED_KEY) === data.version && data.version) {
-          status.textContent = 'Your nostalgia is up to date. Recent changes:';
+          status.textContent = 'Your system is up to date. Recent changes:';
           install.disabled = true;
         }
       }).catch(() => { if (!closed) status.textContent = 'Windows Update is unavailable. Close this window and try again later.'; });
       install.addEventListener('click', () => {
         install.disabled = true;
         progress.hidden = false;
-        status.textContent = 'Installing nostalgia…';
+        status.textContent = 'Installing updates...';
         timer = setInterval(() => {
           progress.value = Math.min(100, progress.value + 10);
           if (progress.value < 100) return;

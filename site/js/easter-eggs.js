@@ -5,8 +5,8 @@ import { initWindowsUpdate } from './windows-update.js';
 import { createClippyAssistant } from './clippy-assistant.js';
 
 const TIPS = [
-  'Welcome! I’m Clippy. Click me for the next tip, or drag me somewhere comfy.',
-  'Leave a message, a drawing, or both in the guestbook. Add your name and choose Post to Guestbook when you’re ready.',
+  'Welcome! Im Clippy. Click me for the next tip, or drag me somewhere comfy.',
+  'Leave a message, a drawing, or both in the guestbook. Add your name and choose Post to Guestbook when youre ready.',
   'Paint can attach your artwork to a guestbook message. Draw something, then choose Post to Guestbook… in Paint.',
   'Need more room to draw? Set Width and Height in Paint, then click Resize canvas. Undo restores the previous size and artwork.',
   'Make yourself at home: Display Properties lets you change the wallpaper, Windows theme, and screensaver.',
@@ -14,7 +14,7 @@ const TIPS = [
   'Windows Media Player has a playlist and visualizer. You can also play an audio file from your own computer.',
   'Outlook Express holds the blog. Choose a post in the message list to read it, and explore the folders for more.',
   'A little secret: double-click the active color in Paint to unlock its rainbow brush.',
-  'For more nostalgia, open Start → Run… and try starfield, credits, or bsod. Escape gets you back from the blue screen.',
+  'For more, open Start -> Run… and try starfield, credits, or bsod. Escape gets you back from the blue screen.',
 ];
 
 function button(label, action) {
@@ -27,23 +27,17 @@ function button(label, action) {
 
 function createCreditsApp() {
   return {
-    title: 'C:\\WINDOWS\\nostalgia.txt', taskTitle: 'nostalgia.txt',
+    title: 'C:\\WINDOWS\\other.txt', taskTitle: 'other.txt',
     icon: 'assets/icons/xp/327(16x16).png', width: 440, height: 350,
     minWidth: 280, minHeight: 250,
     mount(container) {
       const root = document.createElement('div');
       root.className = 'egg-credits';
       const title = document.createElement('h2');
-      title.textContent = 'Made of pixels & nostalgia';
+      title.textContent = 'Made of pixels';
       const text = document.createElement('pre');
       text.textContent = [
         'A little corner of the Internet by starsbit.', '',
-        'Dedicated to:',
-        '  the family computer',
-        '  the sound of signing in',
-        '  “just five more minutes”',
-        '  and everyone who still signs guestbooks.', '',
-        'No installation wizard. No product key.',
         'Thanks for stopping by. :)', '',
         'P.S. The Office Assistant is hiding in Run.',
       ].join('\n');
@@ -76,13 +70,13 @@ export function initEasterEggs(wm, { startScreensaver }) {
     screen.className = 'egg-bsod';
     screen.setAttribute('aria-label', 'Blue screen Easter egg');
     const heading = document.createElement('h1');
-    heading.textContent = 'A problem has been detected and nostalgia has taken over.';
+    heading.textContent = 'A problem has been detected.';
     const text = document.createElement('p');
-    text.textContent = 'TOO_MUCH_NOSTALGIA';
+    text.textContent = 'ERROR: 0x00002001 (0xCAFEBABE, 0x000000XP).';
     const detail = document.createElement('p');
-    detail.textContent = 'If this is the first time you’ve seen this screen, welcome back to 2002. Try removing the floppy disk, making a cup of tea, and remembering your MSN password.';
+    detail.textContent = 'Try restarting the system.';
     const reassurance = document.createElement('p');
-    reassurance.textContent = 'This is a pretend blue screen. Your windows and drawings are still right where you left them.';
+    reassurance.textContent = 'The drawings can be restored from the guestbook. Press Esc to return to the desktop.';
     const code = document.createElement('p');
     code.textContent = '*** STOP: 0x00002001 (0xCAFEBABE, 0x000000XP)';
     const exit = button('Return to desktop (Esc)', () => screen.close());
