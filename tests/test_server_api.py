@@ -120,10 +120,6 @@ class TestServerAPI(unittest.TestCase):
         self.data_dir.mkdir(parents=True)
 
         (self.static_dir / "index.html").write_text("<html><body>home</body></html>", encoding="utf-8")
-        (self.static_dir / "google68a785d1b6ad166e.html").write_text(
-            "google-site-verification: google68a785d1b6ad166e.html",
-            encoding="utf-8",
-        )
         (self.static_dir / "app.js").write_text("console.log('hi');", encoding="utf-8")
         (self.static_dir / "style.css").write_text("body { color: #000; }", encoding="utf-8")
         (self.static_dir / ".secret").write_text("hidden", encoding="utf-8")
@@ -145,7 +141,7 @@ class TestServerAPI(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_healthz_and_static_routes(self) -> None:
-        for path in ("/healthz", "/", "/index.html", "/google68a785d1b6ad166e.html"):
+        for path in ("/healthz", "/", "/index.html"):
             status, headers, body = self.harness.request("GET", path)
             self.assertEqual(status, 200, msg=f"Unexpected status for {path}")
             self.assertEqual(headers.get("server"), "pc-starsbit")

@@ -1180,10 +1180,13 @@ button.pic-thumb-card.selected:active:not(:disabled) {
 .wmp-vis-select {
   font-family: var(--xp-font);
   font-size: 11px;
-  background: #eaf2ff;
+  font-weight: normal;
+  text-shadow: none;
+  /* Keep the XP dropdown arrow's sizing, position, and no-repeat settings. */
+  background-color: #eaf2ff;
   color: #13316b;
   border: 1px solid #355da6;
-  padding: 1px 4px;
+  padding: 1px 24px 1px 6px;
 }
 
 .wmp-main {

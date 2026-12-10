@@ -1,5 +1,6 @@
 // Windows Media Player 9 (XP Luna Skin) with live canvas visualizers & local file support.
 import { playClick, playError } from '../sound.js';
+import { createAudioMeter, VISUALIZER_FFT_SIZE, VISUALIZER_BAR_COUNT } from '../music-analysis.js';
 
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -248,6 +249,7 @@ export function createMusicWmpApp() {
       let freqData = null;
       let timeData = null;
       let analyserFailed = false;
+      let audioMeter = null;
 
       function resetAnalyser() {
         analysisSource?.disconnect();
@@ -258,6 +260,7 @@ export function createMusicWmpApp() {
         analyser = null;
         freqData = null;
         timeData = null;
+        audioMeter = null;
       }
 
       function prepareAnalyser() {
@@ -292,12 +295,14 @@ export function createMusicWmpApp() {
             try {
               analysisSource = audioCtx.createMediaStreamSource(stream);
               analyser = audioCtx.createAnalyser();
-              analyser.fftSize = 128;
+              analyser.fftSize = VISUALIZER_FFT_SIZE;
+              analyser.smoothingTimeConstant = 0.15;
               analysisSource.connect(analyser);
               // AnalyserNode does not need an output connection. Connecting it
               // to the speakers would play a duplicate of the native audio.
-              freqData = new Uint8Array(analyser.frequencyBinCount);
-              timeData = new Uint8Array(analyser.fftSize);
+              freqData = new Float32Array(analyser.frequencyBinCount);
+              timeData = new Float32Array(analyser.fftSize);
+              audioMeter = createAudioMeter(audioCtx.sampleRate, analyser.fftSize);
             } catch {
               analyserFailed = true;
               resetAnalyser();
@@ -597,6 +602,7 @@ export function createMusicWmpApp() {
       });
 
       audio.addEventListener('timeupdate', updateReadout);
+      audio.addEventListener('seeking', () => audioMeter?.reset());
       audio.addEventListener('loadedmetadata', () => {
         updateReadout();
         if (!playbackError) setPlaybackStatus();
@@ -619,9 +625,9 @@ export function createMusicWmpApp() {
         z: Math.random(),
       }));
       let rafId = 0;
-      let phase = 0;
+      let lastFrameTime = 0;
 
-      function drawVisualizer() {
+      function drawVisualizer(now) {
         rafId = requestAnimationFrame(drawVisualizer);
         const w = canvas.clientWidth || 420;
         const h = canvas.clientHeight || 220;
@@ -630,23 +636,29 @@ export function createMusicWmpApp() {
           canvas.height = h;
         }
 
+        const dt = lastFrameTime ? Math.min(0.1, (now - lastFrameTime) / 1000) : 1 / 60;
+        lastFrameTime = now;
         const isPlaying = !audio.paused && !audio.ended;
-        phase += isPlaying ? 0.05 : 0.012;
+        const canAnalyse = analyser && !analyserFailed && audioCtx?.state === 'running';
+        const active = canAnalyse && isPlaying && !audio.seeking && audio.readyState >= 3;
 
         vctx.fillStyle = '#060a16';
         vctx.fillRect(0, 0, w, h);
 
-        let energy = 0;
-        if (analyser && isPlaying) {
-          analyser.getByteFrequencyData(freqData);
-          analyser.getByteTimeDomainData(timeData);
-          let sum = 0;
-          for (let i = 0; i < freqData.length; i++) sum += freqData[i];
-          energy = sum / (freqData.length * 255);
+        if (active) {
+          analyser.getFloatFrequencyData(freqData);
+          analyser.getFloatTimeDomainData(timeData);
+        }
+        const meter = audioMeter?.update(freqData, timeData, dt, Boolean(active));
+        if (isPlaying && !canAnalyse) {
+          vctx.fillStyle = '#9cb8eb';
+          vctx.font = '11px Tahoma, sans-serif';
+          vctx.fillText(analyserFailed ? 'Audio-reactive visuals unavailable in this browser.' : 'Waiting for audio analysis…', 12, 20);
         }
 
         if (visMode === 'stars') {
-          const speed = isPlaying ? 0.008 + energy * 0.035 : 0.0025;
+          const speed = active && meter?.rms > 0.00005
+            ? (meter.energy * 1.6 + meter.beat * 1.5) * dt : 0;
           const cx = w / 2;
           const cy = h / 2;
           for (const s of stars) {
@@ -658,7 +670,7 @@ export function createMusicWmpApp() {
             }
             const px = cx + (s.x / s.z) * (w * 0.45);
             const py = cy + (s.y / s.z) * (h * 0.45);
-            const size = Math.max(1, (1 - s.z) * 3.5);
+            const size = Math.max(1, (1 - s.z) * 3.5) * (1 + (meter?.beat || 0) * 0.4);
             const alpha = Math.min(1, (1 - s.z) * 1.2);
             vctx.fillStyle = `rgba(140, 220, 255, ${alpha.toFixed(2)})`;
             vctx.fillRect(px, py, size, size);
@@ -670,17 +682,12 @@ export function createMusicWmpApp() {
           vctx.strokeStyle = '#5cf0ff';
           vctx.lineWidth = 2;
           vctx.beginPath();
-          const len = timeData ? timeData.length : 64;
+          const windowSize = active ? Math.min(1024, timeData.length / 2) : 64;
+          const len = Math.min(windowSize, Math.max(64, Math.floor(w)));
           for (let i = 0; i < len; i++) {
             const x = (i / (len - 1)) * w;
-            let sample = 0;
-            if (timeData && isPlaying && !analyserFailed) {
-              sample = (timeData[i] - 128) / 128;
-            } else if (isPlaying) {
-              sample = Math.sin(phase * 3 + i * 0.25) * 0.35 + Math.cos(phase * 5 + i * 0.12) * 0.2;
-            } else {
-              sample = Math.sin(phase + i * 0.14) * 0.04;
-            }
+            const index = (meter?.waveOffset || 0) + Math.floor(i * windowSize / len);
+            const sample = active ? Math.max(-1, Math.min(1, timeData[index] * 1.6)) : 0;
             const y = h * 0.5 + sample * (h * 0.34);
             if (i === 0) vctx.moveTo(x, y);
             else vctx.lineTo(x, y);
@@ -690,18 +697,11 @@ export function createMusicWmpApp() {
         }
 
         // Default: Alchemy Bars
-        const count = 32;
+        const count = VISUALIZER_BAR_COUNT;
         const gap = 3;
         const barW = Math.max(3, (w - gap * (count + 1)) / count);
         for (let i = 0; i < count; i++) {
-          let level = 0.05;
-          if (freqData && isPlaying && !analyserFailed) {
-            level = freqData[Math.min(freqData.length - 1, i)] / 255;
-          } else if (isPlaying) {
-            level = 0.25 + 0.55 * Math.abs(Math.sin(phase * 2.2 + i * 0.42));
-          } else {
-            level = 0.04 + 0.03 * Math.sin(phase + i * 0.3);
-          }
+          const level = meter?.levels[i] || 0;
           const barH = Math.max(3, level * (h - 44));
           const x = gap + i * (barW + gap);
           const y = h - 18 - barH;
@@ -711,6 +711,11 @@ export function createMusicWmpApp() {
           grad.addColorStop(1, '#1842a8');
           vctx.fillStyle = grad;
           vctx.fillRect(x, y, barW, barH);
+          const peak = meter?.peaks[i] || 0;
+          if (peak > 0.02) {
+            vctx.fillStyle = '#c9ffff';
+            vctx.fillRect(x, h - 18 - peak * (h - 44) - 2, barW, 2);
+          }
         }
       }
 

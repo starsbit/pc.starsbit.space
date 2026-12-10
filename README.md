@@ -29,6 +29,12 @@ Run the unit test suite:
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
+Run the visualizer metering tests (Node.js 22+; no npm dependencies):
+
+```sh
+node --test tests/test_music_analysis.mjs
+```
+
 ## Customizing Content
 
 - **About bio:** Edit `site/content/about.txt`
@@ -161,8 +167,12 @@ https://developers.cloudflare.com/cloudflare-one/access-controls/applications/ht
 
 Media Player uses native HTML audio output. Where captureStream is available,
 the visualizer analyses a captured copy; it never redirects sound through an
-AudioContext. Browsers without capture support use the existing decorative
-visualizations, and Web Audio failures do not prevent music playback.
+AudioContext. A 2048-sample spectrum feeds 32 logarithmic frequency bands with
+fast attack, smooth release, and peak indicators. Scope uses the actual waveform;
+starfield movement follows loudness and bass onsets. Pause, seeking, and silence
+settle the visuals instead of generating artificial music activity. Browsers
+without capture support show neutral visuals and a short availability message;
+Web Audio failures do not prevent music playback.
 Playback rejection, loading, and decode errors appear inside the player with an
 “Open track directly” link. For VS Code embedded previews that block playback,
 open the page or audio track in a regular browser and press Play.
