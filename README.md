@@ -192,6 +192,15 @@ Visitors can add or remove a favorite without creating an account. Counts and
 per-browser choices persist in SQLite across restarts. Blog targets must be listed
 in `site/content/blog/index.json`; keep IDs stable when editing posts.
 
+Both apps offer **Sort by: Most recent / Most favorites**, defaulting to recent.
+Favorites sort by public count, with newer entries first when counts tie. Blog
+sorting works with search and categories; guestbook sorting applies before
+pagination and changing the order returns to page 1.
+
+`GET /api/guestbook?sort=recent` (default) or `sort=favorites` selects the guestbook
+order. `GET /api/favorites?kind=blog` returns a `favorites` map keyed by post ID
+for sorting blog posts; absent IDs have zero favorites.
+
 `GET /api/favorites?kind=blog&post_id=<id>` (or `kind=guestbook`) returns
 `favorite_count` and `favorited`. Guestbook listings include those fields per entry.
 Reads set an anonymous `starbook_visitor` cookie (HttpOnly, SameSite=Lax, one year;

@@ -104,17 +104,22 @@ class GuestbookStore:
             "created_at": row[7],
         }
 
-    def list_entries(self, limit: int = 20, offset: int = 0, visitor: str = "") -> tuple[list[dict[str, Any]], int]:
-        """Return paginated guestbook entries ordered newest-first alongside total count."""
+    def list_entries(self, limit: int = 20, offset: int = 0, visitor: str = "", sort: str = "recent") -> tuple[list[dict[str, Any]], int]:
+        """Return entries sorted before pagination, with newest-first ties."""
         with self._lock:
             assert self._conn is not None
             total_row = self._conn.execute("SELECT COUNT(*) FROM guestbook_entries").fetchone()
             total = int(total_row[0]) if total_row else 0
+            order = "id DESC"
+            if sort == "favorites":
+                order = """(SELECT COUNT(*) FROM favorites
+                    WHERE kind = 'guestbook'
+                    AND post_id = CAST(guestbook_entries.id AS TEXT)) DESC, id DESC"""
             rows = self._conn.execute(
-                """
+                f"""
                 SELECT id, author, website, avatar, mood, message, drawing_data_url, created_at
                 FROM guestbook_entries
-                ORDER BY id DESC
+                ORDER BY {order}
                 LIMIT ? OFFSET ?
                 """,
                 (limit, offset),
@@ -195,6 +200,16 @@ class GuestbookStore:
             ).fetchone():
                 return None
             return self._favorite_summary_locked(kind, post_id, visitor)
+
+    def favorite_summaries(self, kind: str, visitor: str) -> dict[str, dict[str, Any]]:
+        """Fetch all counts for a kind in one query; missing posts have zero favorites."""
+        with self._lock:
+            assert self._conn is not None
+            rows = self._conn.execute(
+                "SELECT post_id, COUNT(*), MAX(visitor = ?) FROM favorites WHERE kind = ? GROUP BY post_id",
+                (visitor, kind),
+            ).fetchall()
+            return {row[0]: {"favorite_count": int(row[1]), "favorited": bool(row[2])} for row in rows}
 
     def set_favorite(self, kind: str, post_id: str, visitor: str, favorited: bool) -> Optional[dict[str, Any]]:
         """Set desired state atomically; duplicate requests cannot inflate counts."""

@@ -3,6 +3,7 @@ import { renderMarkdownToFragment } from '../markdown.js';
 import { getPrefs, markBlogPostRead } from '../store.js';
 import { playClick } from '../sound.js';
 import { createFavoriteControl } from '../favorites.js';
+import { createPostSortControl } from '../post-sort.js';
 
 export function createBlogOutlookApp() {
   return {
@@ -77,10 +78,11 @@ export function createBlogOutlookApp() {
       searchInput.type = 'search';
       searchInput.placeholder = 'Filter posts...';
       searchWrap.append(searchLabel, searchInput);
+      const sortControl = createPostSortControl('oe-blog-sort');
 
       const sep = document.createElement('span');
       sep.className = 'xp-tb-sep';
-      toolbar.append(newMsgBtn, refreshBtn, sep, prevBtn, nextBtn, searchWrap);
+      toolbar.append(newMsgBtn, refreshBtn, sep, prevBtn, nextBtn, searchWrap, sortControl.label);
 
       // Main Split Layout
       const main = document.createElement('div');
@@ -164,6 +166,7 @@ export function createBlogOutlookApp() {
       let filteredPosts = [];
       let activeCategory = 'All';
       let selectedId = null;
+      let favorites = {};
       const bodyCache = new Map();
 
       function renderFolders() {
@@ -257,7 +260,10 @@ export function createBlogOutlookApp() {
           previewMeta.appendChild(tagLine);
         }
 
-        previewMeta.appendChild(createFavoriteControl('blog', post.id));
+        previewMeta.appendChild(createFavoriteControl('blog', post.id, favorites[post.id] || null, (state) => {
+          favorites[post.id] = state;
+          applyFilter();
+        }));
 
         previewArticle.replaceChildren();
         const loading = document.createElement('p');
@@ -343,6 +349,12 @@ export function createBlogOutlookApp() {
           const hay = `${p.title} ${p.category} ${(p.tags || []).join(' ')} ${p.date}`.toLowerCase();
           return hay.includes(q);
         });
+        filteredPosts.sort((a, b) => {
+          const byFavorites = sortControl.select.value === 'favorites'
+            ? (favorites[b.id]?.favorite_count || 0) - (favorites[a.id]?.favorite_count || 0)
+            : 0;
+          return byFavorites || (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
+        });
         renderFolders();
         renderRows();
         if (!filteredPosts.some((p) => p.id === selectedId)) {
@@ -359,6 +371,20 @@ export function createBlogOutlookApp() {
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const data = await resp.json();
           allPosts = Array.isArray(data.posts) ? data.posts : [];
+          try {
+            const response = await fetch('/api/favorites?kind=blog');
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            favorites = (await response.json()).favorites || {};
+            for (const post of allPosts) {
+              favorites[post.id] ??= { favorite_count: 0, favorited: false };
+            }
+            sortControl.select.disabled = false;
+            sortControl.select.title = '';
+          } catch {
+            sortControl.select.value = 'recent';
+            sortControl.select.disabled = true;
+            sortControl.select.title = 'Favorites are unavailable. Use Send/Recv to retry.';
+          }
           applyFilter();
         } catch (err) {
           sbLeft.textContent = `Error loading blog index: ${err.message}`;
@@ -366,6 +392,7 @@ export function createBlogOutlookApp() {
       }
 
       searchInput.addEventListener('input', applyFilter);
+      sortControl.select.addEventListener('change', applyFilter);
       refreshBtn.addEventListener('click', () => {
         playClick();
         bodyCache.clear();

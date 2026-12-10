@@ -375,8 +375,12 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
 
         limit = max(1, min(50, limit))
         offset = max(0, offset)
+        sort = params.get("sort", ["recent"])[0]
+        if sort not in ("recent", "favorites"):
+            self._send_error_json(HTTPStatus.BAD_REQUEST, "Invalid sort order.")
+            return
         visitor, cookie_headers = self._favorite_visitor()
-        entries, total = self.server.store.list_entries(limit=limit, offset=offset, visitor=visitor)
+        entries, total = self.server.store.list_entries(limit=limit, offset=offset, visitor=visitor, sort=sort)
         self._send_json(
             HTTPStatus.OK,
             {
@@ -464,8 +468,14 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
                 return
             kind, post_id = payload.get("kind"), payload.get("post_id")
         else:
-            params = urllib.parse.parse_qs(query)
+            params = urllib.parse.parse_qs(query, keep_blank_values=True)
             kind, post_id = params.get("kind", [None])[0], params.get("post_id", [None])[0]
+            if kind == "blog" and "post_id" not in params:
+                visitor, cookie_headers = self._favorite_visitor()
+                self._send_json(HTTPStatus.OK, {
+                    "favorites": self.server.store.favorite_summaries("blog", visitor),
+                }, head_only=head_only, extra_headers=cookie_headers)
+                return
         if not self._valid_favorite_target(kind, post_id):
             self._send_error_json(HTTPStatus.NOT_FOUND, "Post not found.")
             return

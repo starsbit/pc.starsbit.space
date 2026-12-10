@@ -558,6 +558,21 @@ button.gb-avatar-opt.selected:active:not(:disabled) {
   height: 100%;
 }
 
+.post-sort {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.post-sort select {
+  min-width: 115px;
+  height: 23px;
+  font-family: var(--xp-font);
+  font-size: 11px;
+}
+
 .oe-search-wrap {
   margin-left: auto;
   display: flex;

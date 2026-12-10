@@ -617,6 +617,43 @@ class TestServerAPI(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(data, {"favorite_count": 1, "favorited": False})
 
+    def test_guestbook_sorting_before_pagination(self) -> None:
+        entries = [self.harness.store.create_entry(
+            author=f"Visitor {i}", website=None, avatar="duck", mood="happy",
+            message="Hello", drawing_data_url=None,
+        ) for i in range(12)]
+        for index, visitors in [(0, ["a", "b"]), (1, ["a"]), (2, ["a"])]:
+            for visitor in visitors:
+                self.harness.store.set_favorite("guestbook", str(entries[index]["id"]), visitor, True)
+
+        def ids(query: str) -> list[int]:
+            status, _, raw = self.harness.request("GET", f"/api/guestbook?{query}")
+            self.assertEqual(status, 200)
+            return [entry["id"] for entry in json.loads(raw)["entries"]]
+
+        self.assertEqual(ids("limit=2"), [entries[11]["id"], entries[10]["id"]])
+        self.assertEqual(ids("sort=recent&limit=2"), [entries[11]["id"], entries[10]["id"]])
+        self.assertEqual(ids("sort=favorites&limit=2"), [entries[0]["id"], entries[2]["id"]])
+        self.assertEqual(ids("sort=favorites&limit=2&offset=2"), [entries[1]["id"], entries[11]["id"]])
+        self.assertEqual(self.harness.request("GET", "/api/guestbook?sort=invalid")[0], 400)
+        self.harness.store.set_favorite("guestbook", str(entries[0]["id"]), "a", False)
+        self.harness.store.set_favorite("guestbook", str(entries[0]["id"]), "b", False)
+        self.assertEqual(ids("sort=favorites&limit=2"), [entries[2]["id"], entries[1]["id"]])
+
+    def test_blog_favorite_summaries(self) -> None:
+        _, cookie = self._favorite_blog()
+        path = "/api/favorites?kind=blog"
+        status, _, raw = self.harness.request("GET", path, headers={"Cookie": cookie})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw), {"favorites": {}})
+        self.harness.post_json("/api/favorites", {
+            "kind": "blog", "post_id": "hello", "favorited": True,
+        }, headers={"Cookie": cookie})
+        _, _, raw = self.harness.request("GET", path, headers={"Cookie": cookie})
+        self.assertEqual(json.loads(raw)["favorites"]["hello"], {"favorite_count": 1, "favorited": True})
+        _, _, raw = self.harness.request("GET", path)
+        self.assertEqual(json.loads(raw)["favorites"]["hello"], {"favorite_count": 1, "favorited": False})
+
     def test_guestbook_favorites_listing_and_deletion(self) -> None:
         _, _, data = self.harness.post_json("/api/guestbook", {"author": "Visitor", "message": "Hello"})
         entry_id = str(data["entry"]["id"])

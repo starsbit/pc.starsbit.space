@@ -2,6 +2,7 @@
 import { AVATAR_LIST, MOOD_LIST, createAvatarElement } from '../avatars.js';
 import { on } from '../store.js';
 import { createFavoriteControl } from '../favorites.js';
+import { createPostSortControl } from '../post-sort.js';
 import { turnstileToken, TurnstileError } from '../turnstile.js';
 import { playBalloon, playClick, playError } from '../sound.js';
 
@@ -404,20 +405,21 @@ export function createGuestbookIEApp() {
       // --- Entries List & Pagination ---
       const entriesList = document.createElement('div');
       entriesList.className = 'gb-entries-list';
+      const sortControl = createPostSortControl('gb-sort');
 
       const pagination = document.createElement('div');
       pagination.className = 'gb-pagination';
       const prevBtn = document.createElement('button');
       prevBtn.type = 'button';
-      prevBtn.textContent = '← Newer';
+      prevBtn.textContent = '← Previous';
       const pageLabel = document.createElement('span');
       pageLabel.textContent = 'Page 1';
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
-      nextBtn.textContent = 'Older →';
+      nextBtn.textContent = 'Next →';
       pagination.append(prevBtn, pageLabel, nextBtn);
 
-      content.append(form, entriesList, pagination);
+      content.append(form, sortControl.label, entriesList, pagination);
       page.append(banner, content);
       viewport.appendChild(page);
 
@@ -441,6 +443,7 @@ export function createGuestbookIEApp() {
 
       let currentOffset = 0;
       let totalEntries = 0;
+      let loadVersion = 0;
 
       function renderEntries(entries, total) {
         totalEntries = total;
@@ -516,6 +519,8 @@ export function createGuestbookIEApp() {
             body.appendChild(createFavoriteControl('guestbook', entry.id, {
               favorite_count: entry.favorite_count ?? 0,
               favorited: Boolean(entry.favorited),
+            }, () => {
+              if (sortControl.select.value === 'favorites') loadEntries(currentOffset);
             }));
             card.append(avBox, body);
             entriesList.appendChild(card);
@@ -530,20 +535,23 @@ export function createGuestbookIEApp() {
       }
 
       async function loadEntries(offset = 0) {
+        const version = ++loadVersion;
         currentOffset = Math.max(0, offset);
         sbLeft.textContent = 'Opening page http://guestbook.starsbit.moe/...';
         try {
-          const resp = await fetch(`/api/guestbook?limit=${PAGE_SIZE}&offset=${currentOffset}`, {
+          const resp = await fetch(`/api/guestbook?limit=${PAGE_SIZE}&offset=${currentOffset}&sort=${sortControl.select.value}`, {
             headers: { Accept: 'application/json' },
           });
           if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
           const data = await resp.json();
+          if (version !== loadVersion) return;
           renderEntries(data.entries || [], Number(data.total || 0));
           sbLeft.textContent =
             data.storage_mode === 'ephemeral'
               ? 'Done (temporary storage mode)'
               : 'Done';
         } catch (err) {
+          if (version !== loadVersion) return;
           sbLeft.textContent = 'Could not reach /api/guestbook';
           entriesList.replaceChildren();
           const errBox = document.createElement('div');
@@ -633,6 +641,10 @@ export function createGuestbookIEApp() {
       refreshBtn.addEventListener('click', () => {
         playClick();
         loadEntries(currentOffset);
+      });
+      sortControl.select.addEventListener('change', () => {
+        playClick();
+        loadEntries(0);
       });
       homeBtn.addEventListener('click', () => {
         playClick();

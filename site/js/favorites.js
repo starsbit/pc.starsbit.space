@@ -2,7 +2,7 @@
 // The first favorite of a visitor needs a Turnstile pass (server answers 403 turnstile_required).
 import { turnstileToken } from './turnstile.js';
 
-export function createFavoriteControl(kind, postId, initial = null) {
+export function createFavoriteControl(kind, postId, initial = null, onChange = null) {
   const root = document.createElement('div');
   root.className = 'post-favorite';
   const button = document.createElement('button');
@@ -51,7 +51,10 @@ export function createFavoriteControl(kind, postId, initial = null) {
         throw new Error(`${data.error || 'Could not load favorites.'}${retry ? ` Try again in ${retry}s.` : ''}`);
       }
       state = data;
-      if (change) status.textContent = state.favorited ? 'Favorite added.' : 'Favorite removed.';
+      if (change) {
+        status.textContent = state.favorited ? 'Favorite added.' : 'Favorite removed.';
+        onChange?.(state);
+      }
     } catch (error) {
       status.textContent = `${error.message} Click the star to retry.`;
     } finally {
