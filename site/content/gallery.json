@@ -1,0 +1,15 @@
+{
+  "note": "Drop your own .jpg, .jpeg, .png, .webp, or .gif images into site/content/gallery/ and register them in the 'items' array below (see site/content/gallery/README.txt for an example).",
+  "items": [
+    {
+     "id": "cicd",
+     "title": "My life since 2018",
+     "filename": "cicd.png",
+     "src": "content/gallery/cicd.png",
+     "date": "2026-12-10",
+     "dimensions": "1280 x 720",
+     "album": "My Pictures",
+     "caption": "Sometimes the magic in life can be found in the most unexpected places, especially in the realm of business enterprise development."
+   }
+  ]
+}

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>stars home</title>
+  <meta name="description" content="Personal Windows XP desktop portfolio of starsbit — guestbook, blog, gallery, music player, and projects.">
+  <meta name="theme-color" content="#245edb">
+  <link rel="icon" type="image/png" href="assets/icons/favicon.ico">
+  <link rel="stylesheet" href="vendor/xp.css">
+  <link rel="stylesheet" href="css/xp-desktop.css">
+  <link rel="stylesheet" href="css/xp-apps.css">
+</head>
+<body>
+  <div id="xp-desktop" class="xp-desktop" tabindex="-1" aria-label="Windows XP Desktop">
+    <div id="desktop-icons" class="desktop-icons" role="list" aria-label="Desktop icons"></div>
+    <div id="selection-marquee" class="selection-marquee" hidden></div>
+    <div id="windows-layer" class="windows-layer"></div>
+  </div>
+
+  <!-- Desktop Right-Click Context Menu -->
+  <div id="desktop-context-menu" class="xp-context-menu" role="menu" hidden>
+    <button type="button" class="ctx-item" data-action="arrange" role="menuitem">Arrange Icons By Name</button>
+    <button type="button" class="ctx-item" data-action="refresh" role="menuitem">Refresh</button>
+    <div class="ctx-sep" role="separator"></div>
+    <button type="button" class="ctx-item" data-action="open-about" role="menuitem">Open about.txt</button>
+    <button type="button" class="ctx-item" data-action="open-guestbook" role="menuitem">Sign Guestbook (IE)</button>
+    <button type="button" class="ctx-item" data-action="open-paint" role="menuitem">New Drawing in Paint</button>
+    <div class="ctx-sep" role="separator"></div>
+    <button type="button" class="ctx-item" data-action="open-system" role="menuitem">About This PC...</button>
+    <button type="button" class="ctx-item ctx-bold" data-action="open-display" role="menuitem">Properties</button>
+  </div>
+
+  <!-- Start Menu -->
+  <div id="start-menu" class="start-menu" role="menu" aria-label="Start Menu" hidden>
+    <div class="start-menu-header">
+      <div class="start-user-frame" id="start-user-avatar" aria-hidden="true"></div>
+      <div class="start-user-meta">
+        <span class="start-user-name">starsbit</span>
+      </div>
+    </div>
+    <div class="start-menu-body">
+      <div class="start-col-left">
+        <button type="button" class="start-item start-item-pinned" data-launch="guestbook">
+          <img src="assets/icons/xp/ie-e.png" alt="" width="32" height="32">
+          <span class="start-item-text">
+            <strong>Internet Explorer</strong>
+            <small>StarBook Guestbook</small>
+          </span>
+        </button>
+        <button type="button" class="start-item start-item-pinned" data-launch="blog">
+          <img src="assets/icons/xp/mail.png" alt="" width="32" height="32">
+          <span class="start-item-text">
+            <strong>Outlook Express</strong>
+            <small>My Blog &amp; Notes</small>
+          </span>
+        </button>
+        <div class="start-divider"></div>
+        <button type="button" class="start-item" data-launch="notepad">
+          <img src="assets/icons/xp/327(32x32).png" alt="" width="28" height="28">
+          <span class="start-item-text"><span>Notepad (about.txt)</span></span>
+        </button>
+        <button type="button" class="start-item" data-launch="music">
+          <img src="assets/icons/xp/846(32x32).png" alt="" width="28" height="28">
+          <span class="start-item-text"><span>Windows Media Player</span></span>
+        </button>
+        <button type="button" class="start-item" data-launch="gallery">
+          <img src="assets/icons/xp/289(32x32).png" alt="" width="28" height="28">
+          <span class="start-item-text"><span>My Pictures</span></span>
+        </button>
+        <button type="button" class="start-item" data-launch="paint">
+          <img src="assets/icons/xp/680(32x32).png" alt="" width="28" height="28">
+          <span class="start-item-text"><span>Paint</span></span>
+        </button>
+        <div class="start-spacer"></div>
+        <div class="start-divider"></div>
+        <div class="start-projects-label">My Projects</div>
+        <a class="start-item start-item-compact" href="https://starsbit.moe/" target="_blank" rel="noopener noreferrer">
+          <img src="assets/icons/xp/309(16x16).png" alt="" width="16" height="16">
+          <span class="start-item-text"><span>starsbit.moe</span></span>
+        </a>
+        <a class="start-item start-item-compact" href="https://zukan.starsbit.moe/" target="_blank" rel="noopener noreferrer">
+          <img src="assets/icons/xp/299(32x32).png" alt="" width="16" height="16">
+          <span class="start-item-text"><span>zukan.starsbit.moe</span></span>
+        </a>
+        <a class="start-item start-item-compact" href="https://higurashi.moe/" target="_blank" rel="noopener noreferrer" title="When They Cry reading and watching order guide">
+          <img src="assets/icons/xp/299(32x32).png" alt="" width="16" height="16">
+          <span class="start-item-text"><span>higurashi.moe</span><small>When They Cry guide</small></span>
+        </a>
+      </div>
+
+      <div class="start-col-right">
+        <button type="button" class="start-item start-item-right start-item-bold" data-launch="notepad">
+          <img src="assets/icons/xp/308(32x32).png" alt="" width="24" height="24">
+          <span>My Documents</span>
+        </button>
+        <button type="button" class="start-item start-item-right start-item-bold" data-launch="gallery">
+          <img src="assets/icons/xp/289(32x32).png" alt="" width="24" height="24">
+          <span>My Pictures</span>
+        </button>
+        <button type="button" class="start-item start-item-right start-item-bold" data-launch="music">
+          <img src="assets/icons/xp/288(32x32).png" alt="" width="24" height="24">
+          <span>My Music</span>
+        </button>
+        <button type="button" class="start-item start-item-right start-item-bold" data-launch="system">
+          <img src="assets/icons/xp/my-computer.png" alt="" width="24" height="24">
+          <span>My Computer</span>
+        </button>
+        <div class="start-divider start-divider-right"></div>
+        <button type="button" class="start-item start-item-right" data-launch="display">
+          <img src="assets/icons/xp/display.png" alt="" width="24" height="24">
+          <span>Display Properties</span>
+        </button>
+        <button type="button" class="start-item start-item-right" data-launch="blog">
+          <img src="assets/icons/xp/mail.png" alt="" width="24" height="24">
+          <span>My Blog</span>
+        </button>
+        <button type="button" class="start-item start-item-right" data-launch="guestbook">
+          <img src="assets/icons/xp/ie-e.png" alt="" width="24" height="24">
+          <span>Guestbook</span>
+        </button>
+        <div class="start-divider start-divider-right"></div>
+        <button type="button" class="start-item start-item-right" data-launch="assistant">
+          <img src="assets/icons/xp/info-32.png" alt="" width="24" height="24">
+          <span>Clippy Help and Tips</span>
+        </button>
+        <button type="button" class="start-item start-item-right" data-launch="run">
+          <img src="assets/icons/xp/my-computer.png" alt="" width="24" height="24">
+          <span>Run…</span>
+        </button>
+      </div>
+    </div>
+    <div class="start-menu-footer">
+      <button type="button" class="start-footer-btn" id="btn-logoff">
+        <img src="assets/icons/xp/logoff.png" alt="" width="20" height="20">
+        <span>Log Off</span>
+      </button>
+      <button type="button" class="start-footer-btn" id="btn-shutdown">
+        <img src="assets/icons/xp/310(32x32).png" alt="" width="20" height="20">
+        <span>Turn Off Computer</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <footer id="xp-taskbar" class="xp-taskbar" role="contentinfo">
+    <button type="button" id="start-button" class="start-button" aria-haspopup="true" aria-expanded="false">
+      <img class="xp-flag" src="assets/logos/windows-flag-small.png" alt="" width="20" height="16">
+      <span class="start-label">start</span>
+    </button>
+
+    <div class="taskbar-quicklaunch" aria-label="Quick Launch">
+      <button type="button" class="ql-btn" id="ql-show-desktop" title="Show Desktop">
+        <img src="assets/icons/xp/182(16x16).png" alt="Show Desktop" width="16" height="16">
+      </button>
+      <button type="button" class="ql-btn" data-launch="guestbook" title="Internet Explorer — Guestbook">
+        <img src="assets/icons/xp/ie-e.png" alt="Guestbook" width="16" height="16">
+      </button>
+      <button type="button" class="ql-btn" data-launch="blog" title="Outlook Express — My Blog">
+        <img src="assets/icons/xp/mail-16.png" alt="My Blog" width="16" height="16">
+      </button>
+      <button type="button" class="ql-btn" data-launch="music" title="Windows Media Player">
+        <img src="assets/icons/xp/846(16x16).png" alt="Media Player" width="16" height="16">
+      </button>
+      <button type="button" class="ql-btn" data-launch="notepad" title="about.txt — Notepad">
+        <img src="assets/icons/xp/327(16x16).png" alt="about.txt" width="16" height="16">
+      </button>
+    </div>
+
+    <div class="taskbar-sep" aria-hidden="true"></div>
+    <div id="taskbar-tasks" class="taskbar-tasks" role="tablist" aria-label="Open windows"></div>
+
+    <div class="taskbar-tray" aria-label="Notification area">
+      <button type="button" id="tray-wallpaper" class="tray-btn" title="Display Properties (Wallpapers & Themes)">
+        <img src="assets/icons/xp/display.png" alt="Display Properties" width="15" height="15">
+      </button>
+      <button type="button" id="tray-sound" class="tray-btn" title="Toggle UI Sounds" aria-pressed="true">
+        <img id="tray-sound-icon" src="assets/icons/xp/volume.png" alt="Toggle Sounds" width="16" height="16">
+      </button>
+      <div id="tray-clock" class="tray-clock" title="">--:--</div>
+    </div>
+  </footer>
+
+  <!-- XP Welcome / Log Off Overlay -->
+  <div id="xp-logoff-overlay" class="xp-welcome-screen" hidden>
+    <div class="xp-welcome-top"></div>
+    <div class="xp-welcome-mid">
+      <div class="xp-welcome-left">
+        <div class="xp-welcome-brand">
+          <img class="xp-welcome-logo" src="assets/logos/windows-xp-logo-light.png" alt="Microsoft Windows XP">
+        </div>
+        <p class="xp-welcome-hint">To begin, click your user name</p>
+      </div>
+      <div class="xp-welcome-divider"></div>
+      <div class="xp-welcome-right">
+        <button type="button" id="xp-login-user" class="xp-login-card">
+          <div class="xp-login-avatar" id="xp-login-avatar"></div>
+          <div class="xp-login-info">
+            <strong>starsbit</strong>
+            <span>pc.starsbit.space</span>
+          </div>
+        </button>
+      </div>
+    </div>
+    <div class="xp-welcome-bottom">
+      <span>After you log on, you can add or change wallpapers in Display Properties.</span>
+    </div>
+  </div>
+
+  <!-- XP Turn Off Computer Dialog -->
+  <div id="xp-shutdown-overlay" class="xp-shutdown-overlay" hidden>
+    <div class="xp-shutdown-dialog" role="dialog" aria-modal="true" aria-labelledby="shutdown-title">
+      <div class="xp-shutdown-header">
+        <span id="shutdown-title">Turn off computer</span>
+        <img src="assets/logos/windows-flag-small.png" alt="" width="24" height="20">
+      </div>
+      <div class="xp-shutdown-body">
+        <button type="button" class="xp-power-choice" id="power-screensaver">
+          <img src="assets/icons/xp/standby.png" alt="" width="32" height="32">
+          <span>Stand By</span>
+        </button>
+        <button type="button" class="xp-power-choice" id="power-turnoff">
+          <img src="assets/icons/xp/310(32x32).png" alt="" width="32" height="32">
+          <span>Turn Off</span>
+        </button>
+        <button type="button" class="xp-power-choice" id="power-restart">
+          <img src="assets/icons/xp/forward.png" alt="" width="32" height="32">
+          <span>Restart</span>
+        </button>
+      </div>
+      <div class="xp-shutdown-footer">
+        <button type="button" id="power-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic "It is now safe to turn off your computer" Screen -->
+  <div id="xp-poweroff-screen" class="xp-poweroff-screen" hidden>
+    <p>It is now safe to turn off your computer.</p>
+    <button type="button" id="xp-poweron-btn">Power Back On</button>
+  </div>
+
+  <!-- Screensaver Canvas Overlay -->
+  <div id="xp-screensaver" class="xp-screensaver" hidden>
+    <canvas id="xp-screensaver-canvas"></canvas>
+    <div class="xp-screensaver-hint">Move mouse or press any key to return to Windows XP</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

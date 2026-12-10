@@ -1,0 +1,4 @@
+{
+  "note": "Drop your own .mp3, .ogg, or .wav audio files into site/content/music/ and add entries to 'tracks' below (see site/content/music/README.txt). You can also click 'Open Local Audio File...' inside Windows Media Player to play any audio file from your computer.",
+  "tracks": []
+}

@@ -1,0 +1,16 @@
+{
+  "posts": [
+    {
+      "id": "first-release",
+      "title": "pc.starsbit.space v1.0 is live!",
+      "date": "2026-12-10",
+      "category": "Devlog",
+      "author": "starsbit",
+      "tags": [
+        "release",
+        "windows-xp"
+      ],
+      "file": "content/blog/2026-12-10-first-release.md"
+    }
+  ]
+}

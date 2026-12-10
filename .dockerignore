@@ -1,2 +1,10 @@
 .git
 .github
+data
+tests
+__pycache__
+*.pyc
+.DS_Store
+site/assets/WinXp.zip
+*.ase
+WinXp/

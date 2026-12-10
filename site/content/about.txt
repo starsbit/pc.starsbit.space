@@ -1,0 +1,33 @@
+============================================================
+   about.txt
+============================================================
+
+Visitor counter: {{VISIT_COUNT}}
+
+Hi! I'm stars // starsbit.
+Welcome to my little corner of the internet.
+I am a senior software / machine learning and work in the space domain. 
+I am interested in wide range of topics including technology, writing, music, games and art.
+
+This is my personal portfolio and a place for my projects and blog posts.
+
+------------------------------------------------------------
+  PROJECTS ON THIS DESKTOP
+------------------------------------------------------------
+
+  * starsbit.moe
+    https://starsbit.moe/
+    My main personal homepage
+
+  * zukan.starsbit.moe
+    https://zukan.starsbit.moe/
+    My project for organizing my anime image gallery
+
+  * higurashi.moe
+    https://higurashi.moe/
+    A reading and watching order guide for When They Cry
+
+  (Double-click a project desktop icon to open it in a new tab!)
+
+Thanks for stopping by! Feel free to sign the guestbook
+before you log off. :)

@@ -1,0 +1,16 @@
+Original Clippy character sprite sheet from Clippy.js.
+Source: https://github.com/clippyjs/clippy.js
+Pinned revision: 8bfd1f92c725c6bc3a435d538a77c3302b327c08
+Original file: agents/Clippy/map.png
+
+Animation runtime and complete character data: ClippyJS 0.1.0.
+https://github.com/pithings/clippy
+See /vendor/clippyjs/README.txt and LICENSE.txt for the vendored package.
+
+Clippy, the character artwork, and associated Microsoft agent resources
+remain the property of Microsoft and their respective owners.
+The upstream MIT license applies to Clippy.js JavaScript and CSS code only;
+it does not license the Microsoft character assets. See UPSTREAM-LICENSE.txt.
+
+All files are hosted locally. The integration does not load character audio
+and does not enable text-to-speech.

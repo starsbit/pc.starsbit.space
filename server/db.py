@@ -1,0 +1,184 @@
+"""SQLite persistence layer for guestbook entries with ephemeral fallback."""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+logger = logging.getLogger(__name__)
+
+_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS guestbook_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    author TEXT NOT NULL,
+    website TEXT,
+    avatar TEXT NOT NULL,
+    mood TEXT NOT NULL,
+    message TEXT NOT NULL,
+    drawing_data_url TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_guestbook_id_desc ON guestbook_entries(id DESC);
+CREATE TABLE IF NOT EXISTS site_stats (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    visits INTEGER NOT NULL DEFAULT 0 CHECK (visits >= 0)
+);
+INSERT OR IGNORE INTO site_stats (id, visits) VALUES (1, 0);
+"""
+
+_FALLBACK_TMP_PATH = Path("/tmp/pc-starsbit-guestbook.db")
+
+
+class GuestbookStore:
+    """Thread-safe SQLite store for guestbook entries."""
+
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = db_path
+        self._lock = threading.Lock()
+        self.storage_mode = "persistent"
+        self._conn: Optional[sqlite3.Connection] = self._open_with_fallback(db_path)
+
+    def _init_connection(self, target: str, is_memory: bool) -> sqlite3.Connection:
+        conn = sqlite3.connect(target, check_same_thread=False)
+        try:
+            conn.execute("PRAGMA busy_timeout=5000;")
+            if not is_memory:
+                conn.execute("PRAGMA journal_mode=WAL;")
+            conn.executescript(_SCHEMA_SQL)
+            conn.commit()
+            return conn
+        except Exception:
+            conn.close()
+            raise
+
+    def _open_with_fallback(self, primary_path: Path) -> sqlite3.Connection:
+        if str(primary_path) == ":memory:":
+            self.storage_mode = "ephemeral"
+            return self._init_connection(":memory:", is_memory=True)
+
+        try:
+            primary_path.parent.mkdir(parents=True, exist_ok=True)
+            conn = self._init_connection(str(primary_path), is_memory=False)
+            self.storage_mode = "persistent"
+            return conn
+        except (OSError, sqlite3.Error) as exc:
+            logger.warning(
+                "Primary guestbook DB %s unavailable (%s); falling back to %s",
+                primary_path,
+                exc,
+                _FALLBACK_TMP_PATH,
+            )
+
+        self.storage_mode = "ephemeral"
+        try:
+            _FALLBACK_TMP_PATH.parent.mkdir(parents=True, exist_ok=True)
+            return self._init_connection(str(_FALLBACK_TMP_PATH), is_memory=False)
+        except (OSError, sqlite3.Error) as exc:
+            logger.warning(
+                "Temporary guestbook DB %s unavailable (%s); falling back to :memory:",
+                _FALLBACK_TMP_PATH,
+                exc,
+            )
+            return self._init_connection(":memory:", is_memory=True)
+
+    @staticmethod
+    def _row_to_dict(row: tuple[Any, ...]) -> dict[str, Any]:
+        return {
+            "id": row[0],
+            "author": row[1],
+            "website": row[2],
+            "avatar": row[3],
+            "mood": row[4],
+            "message": row[5],
+            "drawing_data_url": row[6],
+            "created_at": row[7],
+        }
+
+    def list_entries(self, limit: int = 20, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
+        """Return paginated guestbook entries ordered newest-first alongside total count."""
+        with self._lock:
+            assert self._conn is not None
+            total_row = self._conn.execute("SELECT COUNT(*) FROM guestbook_entries").fetchone()
+            total = int(total_row[0]) if total_row else 0
+            rows = self._conn.execute(
+                """
+                SELECT id, author, website, avatar, mood, message, drawing_data_url, created_at
+                FROM guestbook_entries
+                ORDER BY id DESC
+                LIMIT ? OFFSET ?
+                """,
+                (limit, offset),
+            ).fetchall()
+            return [self._row_to_dict(row) for row in rows], total
+
+    def create_entry(
+        self,
+        *,
+        author: str,
+        website: Optional[str],
+        avatar: str,
+        mood: str,
+        message: str,
+        drawing_data_url: Optional[str],
+    ) -> dict[str, Any]:
+        """Insert a validated guestbook entry and return its serialized representation."""
+        created_at = (
+            datetime.now(timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
+        with self._lock:
+            assert self._conn is not None
+            cursor = self._conn.execute(
+                """
+                INSERT INTO guestbook_entries
+                    (author, website, avatar, mood, message, drawing_data_url, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (author, website, avatar, mood, message, drawing_data_url, created_at),
+            )
+            self._conn.commit()
+            entry_id = int(cursor.lastrowid)
+            return {
+                "id": entry_id,
+                "author": author,
+                "website": website,
+                "avatar": avatar,
+                "mood": mood,
+                "message": message,
+                "drawing_data_url": drawing_data_url,
+                "created_at": created_at,
+            }
+
+    def delete_entry(self, entry_id: int) -> bool:
+        """Delete a guestbook entry by ID; return True if a row was removed."""
+        with self._lock:
+            assert self._conn is not None
+            cursor = self._conn.execute(
+                "DELETE FROM guestbook_entries WHERE id = ?",
+                (entry_id,),
+            )
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def visit_count(self, *, increment: bool = False) -> int:
+        """Read or atomically increment the shared page-visit counter."""
+        with self._lock:
+            assert self._conn is not None
+            with self._conn:
+                if increment:
+                    self._conn.execute("UPDATE site_stats SET visits = visits + 1 WHERE id = 1")
+                row = self._conn.execute("SELECT visits FROM site_stats WHERE id = 1").fetchone()
+                return int(row[0])
+
+    def close(self) -> None:
+        """Close the underlying SQLite connection."""
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None

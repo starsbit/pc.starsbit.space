@@ -1,0 +1,516 @@
+"""Integration and unit tests for the pc.starsbit.space HTTP server."""
+
+from __future__ import annotations
+
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import http.client
+import json
+import os
+import struct
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from typing import Any, Optional
+
+from server.app import create_server
+from server.config import Config
+from server.rate_limit import InMemoryRateLimiter
+
+
+def _make_png_bytes(width: int = 2, height: int = 2) -> bytes:
+    """Build a minimal valid PNG header+IHDR payload of the requested dimensions."""
+    ihdr_data = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    ihdr_len = struct.pack(">I", len(ihdr_data))
+    ihdr_crc = b"\x00\x00\x00\x00"
+    iend = b"\x00\x00\x00\x00IEND\xaeB`\x82"
+    return b"\x89PNG\r\n\x1a\n" + ihdr_len + b"IHDR" + ihdr_data + ihdr_crc + iend
+
+
+def _make_png_data_url(width: int = 2, height: int = 2) -> str:
+    return "data:image/png;base64," + base64.b64encode(_make_png_bytes(width, height)).decode("ascii")
+
+
+class ServerTestHarness:
+    """Spin up an isolated server instance on an ephemeral localhost port."""
+
+    def __init__(
+        self,
+        static_dir: Path,
+        data_dir: Path,
+        *,
+        db_path: Optional[Path] = None,
+        admin_token: str = "test-admin-secret",
+        rate_limit_cooldown_seconds: int = 10,
+        rate_limit_max_posts: int = 5,
+        max_body_bytes: int = 196608,
+    ) -> None:
+        self.config = Config(
+            host="127.0.0.1",
+            port=0,
+            static_dir=static_dir,
+            data_dir=data_dir,
+            db_path=db_path or (data_dir / "guestbook.db"),
+            admin_token=admin_token,
+            rate_limit_salt="test-salt",
+            max_body_bytes=max_body_bytes,
+            rate_limit_cooldown_seconds=rate_limit_cooldown_seconds,
+            rate_limit_max_posts=rate_limit_max_posts,
+        )
+        self.server, self.store = create_server(self.config)
+        self.port = int(self.server.server_address[1])
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: Optional[bytes] = None,
+        headers: Optional[dict[str, str]] = None,
+    ) -> tuple[int, dict[str, str], bytes]:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            resp = conn.getresponse()
+            resp_body = resp.read()
+            resp_headers = {k.lower(): v for k, v in resp.getheaders()}
+            return resp.status, resp_headers, resp_body
+        finally:
+            conn.close()
+
+    def post_json(
+        self,
+        path: str,
+        payload: Any,
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> tuple[int, dict[str, str], dict[str, Any]]:
+        merged = {"Content-Type": "application/json"}
+        if headers:
+            merged.update(headers)
+        raw = json.dumps(payload).encode("utf-8")
+        status, resp_headers, resp_body = self.request("POST", path, body=raw, headers=merged)
+        parsed = json.loads(resp_body.decode("utf-8")) if resp_body else {}
+        return status, resp_headers, parsed
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.store.close()
+        self.thread.join(timeout=3)
+
+
+class TestServerAPI(unittest.TestCase):
+    """Comprehensive tests for static serving, security headers, and guestbook API."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.static_dir = self.root / "site"
+        self.data_dir = self.root / "data"
+        self.static_dir.mkdir(parents=True)
+        self.data_dir.mkdir(parents=True)
+
+        (self.static_dir / "index.html").write_text("<html><body>home</body></html>", encoding="utf-8")
+        (self.static_dir / "google68a785d1b6ad166e.html").write_text(
+            "google-site-verification: google68a785d1b6ad166e.html",
+            encoding="utf-8",
+        )
+        (self.static_dir / "app.js").write_text("console.log('hi');", encoding="utf-8")
+        (self.static_dir / "style.css").write_text("body { color: #000; }", encoding="utf-8")
+        (self.static_dir / ".secret").write_text("hidden", encoding="utf-8")
+        sub = self.static_dir / "sub"
+        sub.mkdir()
+        (sub / ".env").write_text("TOKEN=nope", encoding="utf-8")
+        audio_dir = self.static_dir / "audio"
+        audio_dir.mkdir()
+        (audio_dir / "track.mp3").write_bytes(b"0123456789ABCDEF")
+        fonts_dir = self.static_dir / "fonts"
+        fonts_dir.mkdir()
+        (fonts_dir / "tahoma.ttf").write_bytes(b"\x00\x01\x00\x00FONT")
+        (self.root / "outside.txt").write_text("outside", encoding="utf-8")
+
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir)
+
+    def tearDown(self) -> None:
+        self.harness.close()
+        self.tmp.cleanup()
+
+    def test_healthz_and_static_routes(self) -> None:
+        for path in ("/healthz", "/", "/index.html", "/google68a785d1b6ad166e.html"):
+            status, headers, body = self.harness.request("GET", path)
+            self.assertEqual(status, 200, msg=f"Unexpected status for {path}")
+            self.assertEqual(headers.get("server"), "pc-starsbit")
+            self.assertEqual(headers.get("x-content-type-options"), "nosniff")
+            self.assertEqual(headers.get("x-frame-options"), "SAMEORIGIN")
+            self.assertEqual(headers.get("referrer-policy"), "strict-origin-when-cross-origin")
+            self.assertIn("default-src 'self'", headers.get("content-security-policy", ""))
+            if path == "/healthz":
+                self.assertEqual(body, b"ok\n")
+                self.assertEqual(headers.get("content-type"), "text/plain; charset=utf-8")
+
+        head_status, head_headers, head_body = self.harness.request("HEAD", "/healthz")
+        self.assertEqual(head_status, 200)
+        self.assertEqual(head_body, b"")
+        self.assertEqual(head_headers.get("content-length"), "3")
+
+    def test_static_traversal_dotfiles_and_404(self) -> None:
+        for bad_path in (
+            "/../outside.txt",
+            "/%2e%2e/outside.txt",
+            "/sub/../../outside.txt",
+            "/.secret",
+            "/sub/.env",
+            "/%2esecret",
+        ):
+            status, _, _ = self.harness.request("GET", bad_path)
+            self.assertIn(status, (403, 404), msg=f"Path {bad_path} should be blocked")
+
+        status, _, _ = self.harness.request("GET", "/sub/")
+        self.assertEqual(status, 404)
+
+        status, _, _ = self.harness.request("GET", "/does-not-exist.html")
+        self.assertEqual(status, 404)
+
+    def test_etag_cache_control_and_mime_types(self) -> None:
+        status, headers, _ = self.harness.request("GET", "/app.js")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("content-type"), "application/javascript; charset=utf-8")
+        self.assertEqual(headers.get("cache-control"), "no-cache")
+        etag = headers.get("etag")
+        self.assertIsNotNone(etag)
+
+        status_304, _, body_304 = self.harness.request(
+            "GET",
+            "/app.js",
+            headers={"If-None-Match": etag or ""},
+        )
+        self.assertEqual(status_304, 304)
+        self.assertEqual(body_304, b"")
+
+        status_mp3, mp3_headers, _ = self.harness.request("HEAD", "/audio/track.mp3")
+        self.assertEqual(status_mp3, 200)
+        self.assertEqual(mp3_headers.get("content-type"), "audio/mpeg")
+        self.assertEqual(mp3_headers.get("cache-control"), "public, max-age=86400")
+        self.assertEqual(mp3_headers.get("accept-ranges"), "bytes")
+
+        status_ttf, ttf_headers, _ = self.harness.request("GET", "/fonts/tahoma.ttf")
+        self.assertEqual(status_ttf, 200)
+        self.assertEqual(ttf_headers.get("content-type"), "font/ttf")
+        self.assertEqual(ttf_headers.get("cache-control"), "public, max-age=86400")
+
+    def test_byte_range_audio_serving(self) -> None:
+        status, headers, body = self.harness.request(
+            "GET",
+            "/audio/track.mp3",
+            headers={"Range": "bytes=4-9"},
+        )
+        self.assertEqual(status, 206)
+        self.assertEqual(body, b"456789")
+        self.assertEqual(headers.get("content-range"), "bytes 4-9/16")
+        self.assertEqual(headers.get("content-length"), "6")
+        self.assertEqual(headers.get("accept-ranges"), "bytes")
+
+        status_suffix, suffix_headers, suffix_body = self.harness.request(
+            "GET",
+            "/audio/track.mp3",
+            headers={"Range": "bytes=-4"},
+        )
+        self.assertEqual(status_suffix, 206)
+        self.assertEqual(suffix_body, b"CDEF")
+        self.assertEqual(suffix_headers.get("content-range"), "bytes 12-15/16")
+
+        status_bad, bad_headers, _ = self.harness.request(
+            "GET",
+            "/audio/track.mp3",
+            headers={"Range": "bytes=999-1000"},
+        )
+        self.assertEqual(status_bad, 416)
+        self.assertEqual(bad_headers.get("content-range"), "bytes */16")
+
+    def test_visit_counter_reads_increments_concurrency_and_persistence(self) -> None:
+        status, headers, body = self.harness.request("GET", "/api/visits")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("cache-control"), "no-store")
+        self.assertEqual(json.loads(body)["visits"], 0)
+        status, _, head_body = self.harness.request("HEAD", "/api/visits")
+        self.assertEqual(status, 200)
+        self.assertEqual(head_body, b"")
+
+        for payload in ({"visits": 9999}, [], None):
+            status, _, _ = self.harness.post_json("/api/visits", payload)
+            self.assertEqual(status, 400)
+        status, _, body = self.harness.request("GET", "/api/visits")
+        self.assertEqual(json.loads(body)["visits"], 0)
+
+        status, _, data = self.harness.post_json("/api/visits", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["visits"], 1)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: self.harness.post_json("/api/visits", {}), range(12)))
+        self.assertTrue(all(result[0] == 200 for result in results))
+        self.assertEqual(sorted(result[2]["visits"] for result in results), list(range(2, 14)))
+
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir)
+        status, _, body = self.harness.request("GET", "/api/visits")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["visits"], 13)
+
+    def test_guestbook_crud_pagination_and_persistence(self) -> None:
+        status, headers, raw = self.harness.request("GET", "/api/guestbook")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("cache-control"), "no-store")
+        data = json.loads(raw.decode("utf-8"))
+        self.assertEqual(data["entries"], [])
+        self.assertEqual(data["total"], 0)
+        self.assertEqual(data["storage_mode"], "persistent")
+
+        # 1. Text-only entry
+        s1, _, r1 = self.harness.post_json(
+            "/api/guestbook",
+            {
+                "author": "Alice",
+                "website": "https://example.com",
+                "avatar": "cat",
+                "mood": "anxious",
+                "message": "Hello\r\nworld!",
+            },
+            headers={"CF-Connecting-IP": "198.51.100.1"},
+        )
+        self.assertEqual(s1, 201)
+        self.assertEqual(r1["entry"]["author"], "Alice")
+        self.assertEqual(r1["entry"]["mood"], "anxious")
+        self.assertEqual(r1["entry"]["message"], "Hello\nworld!")
+        self.assertIsNone(r1["entry"]["drawing_data_url"])
+
+        # 2. Text + PNG doodle from another IP
+        png_url = _make_png_data_url(32, 24)
+        s2, _, r2 = self.harness.post_json(
+            "/api/guestbook",
+            {
+                "author": "Bob",
+                "avatar": "astronaut",
+                "mood": "excited",
+                "message": "Nice desktop!",
+                "drawing_data_url": png_url,
+            },
+            headers={"CF-Connecting-IP": "198.51.100.2"},
+        )
+        self.assertEqual(s2, 201)
+        self.assertEqual(r2["entry"]["mood"], "excited")
+        self.assertEqual(r2["entry"]["drawing_data_url"], png_url)
+
+        # 3. Doodle-only entry (empty message allowed when drawing present)
+        s3, _, r3 = self.harness.post_json(
+            "/api/guestbook",
+            {
+                "author": "Doodler",
+                "drawing_data_url": png_url,
+            },
+            headers={"CF-Connecting-IP": "198.51.100.3"},
+        )
+        self.assertEqual(s3, 201)
+        self.assertEqual(r3["entry"]["message"], "")
+        self.assertEqual(r3["entry"]["avatar"], "duck")
+        self.assertEqual(r3["entry"]["mood"], "happy")
+
+        # Pagination: newest first (Doodler, Bob, Alice)
+        _, _, page1_raw = self.harness.request("GET", "/api/guestbook?limit=2&offset=0")
+        page1 = json.loads(page1_raw.decode("utf-8"))
+        self.assertEqual(page1["total"], 3)
+        self.assertEqual([e["author"] for e in page1["entries"]], ["Doodler", "Bob"])
+
+        _, _, page2_raw = self.harness.request("GET", "/api/guestbook?limit=2&offset=2")
+        page2 = json.loads(page2_raw.decode("utf-8"))
+        self.assertEqual([e["author"] for e in page2["entries"]], ["Alice"])
+
+        # Persistence across server restart
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir)
+        status_after, _, raw_after = self.harness.request("GET", "/api/guestbook")
+        self.assertEqual(status_after, 200)
+        after = json.loads(raw_after.decode("utf-8"))
+        self.assertEqual(after["total"], 3)
+        self.assertEqual([e["author"] for e in after["entries"]], ["Doodler", "Bob", "Alice"])
+
+    def test_validation_rejections_and_size_limits(self) -> None:
+        cases: list[tuple[str, dict[str, Any]]] = [
+            ("missing author", {"message": "hi"}),
+            ("author too long", {"author": "a" * 33, "message": "hi"}),
+            ("message too long", {"author": "Ada", "message": "x" * 501}),
+            ("empty message without drawing", {"author": "Ada", "message": "   "}),
+            ("javascript website", {"author": "Ada", "message": "hi", "website": "javascript:alert(1)"}),
+            ("invalid avatar", {"author": "Ada", "message": "hi", "avatar": "dragon"}),
+            ("invalid mood", {"author": "Ada", "message": "hi", "mood": "unknown-mood"}),
+            ("honeypot filled", {"author": "Ada", "message": "hi", "hp": "bot-filled"}),
+            (
+                "forged non-png bytes",
+                {
+                    "author": "Ada",
+                    "drawing_data_url": "data:image/png;base64," + base64.b64encode(b"NOT_A_PNG_AT_ALL_12345678").decode("ascii"),
+                },
+            ),
+            (
+                "oversized png dimensions",
+                {
+                    "author": "Ada",
+                    "drawing_data_url": _make_png_data_url(481, 320),
+                },
+            ),
+        ]
+
+        for label, payload in cases:
+            status, _, body = self.harness.post_json("/api/guestbook", payload)
+            self.assertEqual(status, 400, msg=f"Expected 400 for {label}, got {status}: {body}")
+
+        # Bad content-type
+        bad_ct_status, _, _ = self.harness.request(
+            "POST",
+            "/api/guestbook",
+            body=b'{"author":"Ada","message":"hi"}',
+            headers={"Content-Type": "text/plain"},
+        )
+        self.assertEqual(bad_ct_status, 415)
+
+        # Oversized payload (> max_body_bytes) -> 413 before reading
+        oversized = json.dumps({"author": "Ada", "message": "x" * 200000}).encode("utf-8")
+        oversized_status, _, _ = self.harness.request(
+            "POST",
+            "/api/guestbook",
+            body=oversized,
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(oversized_status, 413)
+
+    def test_rate_limiting_respects_cf_connecting_ip(self) -> None:
+        # First post from IP A succeeds
+        s1, _, _ = self.harness.post_json(
+            "/api/guestbook",
+            {"author": "UserA", "message": "First"},
+            headers={"CF-Connecting-IP": "203.0.113.10"},
+        )
+        self.assertEqual(s1, 201)
+
+        # Immediate second post from IP A hits cooldown -> 429 with Retry-After
+        s2, h2, b2 = self.harness.post_json(
+            "/api/guestbook",
+            {"author": "UserA", "message": "Second"},
+            headers={"CF-Connecting-IP": "203.0.113.10"},
+        )
+        self.assertEqual(s2, 429)
+        self.assertIn("retry-after", h2)
+        self.assertGreaterEqual(int(h2["retry-after"]), 1)
+        self.assertIn("error", b2)
+
+        # Different CF-Connecting-IP is not blocked
+        s3, _, _ = self.harness.post_json(
+            "/api/guestbook",
+            {"author": "UserB", "message": "From another IP"},
+            headers={"CF-Connecting-IP": "203.0.113.11"},
+        )
+        self.assertEqual(s3, 201)
+
+    def test_rate_limiter_window_and_cooldown_unit(self) -> None:
+        limiter = InMemoryRateLimiter(window_seconds=600, max_posts=5, cooldown_seconds=10, salt="s")
+        t = 1000.0
+        for i in range(5):
+            allowed, retry = limiter.check_and_record("1.2.3.4", now=t + i * 11)
+            self.assertTrue(allowed)
+            self.assertEqual(retry, 0)
+        # 6th post within 600s window is rejected even after cooldown
+        allowed_6, retry_6 = limiter.check_and_record("1.2.3.4", now=t + 60)
+        self.assertFalse(allowed_6)
+        self.assertGreater(retry_6, 0)
+        # After window expires for oldest entry, posting is allowed again
+        allowed_later, _ = limiter.check_and_record("1.2.3.4", now=t + 601)
+        self.assertTrue(allowed_later)
+
+    def test_admin_delete_auth_and_disabled_mode(self) -> None:
+        _, _, created = self.harness.post_json(
+            "/api/guestbook",
+            {"author": "ToDelete", "message": "Bye"},
+            headers={"CF-Connecting-IP": "198.51.100.99"},
+        )
+        entry_id = created["entry"]["id"]
+
+        # Missing token -> 401
+        s_no_auth, _, _ = self.harness.request("DELETE", f"/api/guestbook/{entry_id}")
+        self.assertEqual(s_no_auth, 401)
+
+        # Wrong token -> 401
+        s_bad_auth, _, _ = self.harness.request(
+            "DELETE",
+            f"/api/guestbook/{entry_id}",
+            headers={"Authorization": "Bearer wrong-token"},
+        )
+        self.assertEqual(s_bad_auth, 401)
+
+        # Valid token -> 200
+        s_ok, _, body_ok = self.harness.request(
+            "DELETE",
+            f"/api/guestbook/{entry_id}",
+            headers={"Authorization": "Bearer test-admin-secret"},
+        )
+        self.assertEqual(s_ok, 200)
+        self.assertEqual(json.loads(body_ok.decode("utf-8")), {"deleted": True, "id": entry_id})
+
+        # Deleting again -> 404
+        s_missing, _, _ = self.harness.request(
+            "DELETE",
+            f"/api/guestbook/{entry_id}",
+            headers={"Authorization": "Bearer test-admin-secret"},
+        )
+        self.assertEqual(s_missing, 404)
+
+        # Non-ASCII digits and oversized int64 IDs -> 404
+        for invalid_id in ("%C2%B2", "9223372036854775808", "0"):
+            s_invalid, _, _ = self.harness.request(
+                "DELETE",
+                f"/api/guestbook/{invalid_id}",
+                headers={"Authorization": "Bearer test-admin-secret"},
+            )
+            self.assertEqual(s_invalid, 404)
+
+        # Disabled admin deletion (empty ADMIN_TOKEN) -> 403
+        no_admin_dir = self.root / "data_noadmin"
+        no_admin_dir.mkdir()
+        no_admin = ServerTestHarness(self.static_dir, no_admin_dir, admin_token="")
+        try:
+            s_forbidden, _, _ = no_admin.request(
+                "DELETE",
+                "/api/guestbook/1",
+                headers={"Authorization": "Bearer test-admin-secret"},
+            )
+            self.assertEqual(s_forbidden, 403)
+        finally:
+            no_admin.close()
+
+    def test_readonly_data_dir_falls_back_to_ephemeral(self) -> None:
+        ro_dir = self.root / "ro_data"
+        ro_dir.mkdir()
+        os.chmod(ro_dir, 0o555)
+        ro_harness: Optional[ServerTestHarness] = None
+        try:
+            # Skip only if running as root where 0o555 does not prevent writes.
+            if os.geteuid() == 0:
+                self.skipTest("Running as root ignores directory write permissions")
+            ro_harness = ServerTestHarness(self.static_dir, ro_dir)
+            s_health, _, _ = ro_harness.request("GET", "/healthz")
+            self.assertEqual(s_health, 200)
+            s_gb, _, raw_gb = ro_harness.request("GET", "/api/guestbook")
+            self.assertEqual(s_gb, 200)
+            payload = json.loads(raw_gb.decode("utf-8"))
+            self.assertEqual(payload["storage_mode"], "ephemeral")
+        finally:
+            if ro_harness is not None:
+                ro_harness.close()
+            os.chmod(ro_dir, 0o755)
+
+
+if __name__ == "__main__":
+    unittest.main()
