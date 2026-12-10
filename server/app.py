@@ -21,6 +21,7 @@ from typing import Any, Optional
 from .bots import is_blocked_crawler
 from .config import Config
 from .db import GuestbookStore
+from .desktop_feed import ZukanFeed, recent_commits
 from .rate_limit import InMemoryRateLimiter
 from .turnstile import VerifiedVisitors, verify_turnstile
 from .validation import AuthorNameError, ValidationError, validate_guestbook_payload
@@ -171,6 +172,8 @@ class GuestbookHTTPServer(ThreadingHTTPServer):
             salt=config.rate_limit_salt,
         ) if config.request_limit_per_minute > 0 else None
         self.static_root = config.static_dir.resolve()
+        self.zukan_feed = ZukanFeed(config)
+        self.desktop_updates = recent_commits(self.static_root)
         # Replaceable in tests; called as verify(secret, token, remote_ip, action).
         self.turnstile_verify = verify_turnstile
         self.turnstile_visitors = VerifiedVisitors()
@@ -814,6 +817,34 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
                 "visits": self.server.store.visit_count(),
                 "storage_mode": self.server.store.storage_mode,
             }, head_only=head_only)
+            return
+
+        if raw_path == "/api/updates":
+            self._send_json(HTTPStatus.OK, self.server.desktop_updates, head_only=head_only)
+            return
+
+        if raw_path == "/api/gallery" or raw_path.startswith("/api/gallery/media/"):
+            try:
+                if raw_path == "/api/gallery":
+                    self._send_json(HTTPStatus.OK, self.server.zukan_feed.items(), head_only=head_only)
+                else:
+                    match = re.fullmatch(r"/api/gallery/media/([0-9a-fA-F-]{36})/(preview|thumbnail)", raw_path)
+                    if not match:
+                        raise LookupError("Picture not found")
+                    body, mime = self.server.zukan_feed.image(*match.groups())
+                    self.send_response(HTTPStatus.OK)
+                    self._send_security_headers()
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "public, max-age=300")
+                    self.end_headers()
+                    if not head_only:
+                        self.wfile.write(body)
+            except LookupError:
+                self._send_error_json(HTTPStatus.NOT_FOUND, "Picture not found.")
+            except Exception:
+                logger.warning("Zukan gallery request failed")
+                self._send_error_json(HTTPStatus.BAD_GATEWAY, "Zukan is unavailable. Please try again later.")
             return
 
         if raw_path == "/api/config":

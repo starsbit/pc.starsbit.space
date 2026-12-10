@@ -1,5 +1,4 @@
-/* ==========================================================================
-   Windows XP Luna Desktop Shell (Blue / Olive Green / Silver)
+/* ===================================================================   Windows XP Luna Desktop Shell (Blue / Olive Green / Silver)
    ========================================================================== */
 
 @font-face {
@@ -329,8 +328,7 @@ html[data-theme="silver"] ::-webkit-scrollbar-button:horizontal:end {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M0 0v7l4-3.5z' fill='%233f4350'/%3E%3C/svg%3E");
 }
 
-/* ==========================================================================
-   Desktop Surface & Icons
+/* ===================================================================   Desktop Surface & Icons
    ========================================================================== */
 
 .xp-desktop {
@@ -481,8 +479,7 @@ button.desktop-icon.selected:active:not(:disabled) {
   z-index: 4;
 }
 
-/* ==========================================================================
-   Windows Layer & Authentic XP Luna Window Frame
+/* ===================================================================   Windows Layer & Authentic XP Luna Window Frame
    ========================================================================== */
 
 .windows-layer {
@@ -881,8 +878,7 @@ button.xp-menu-item:active:not(:disabled) {
   padding-left: 0;
 }
 
-/* ==========================================================================
-   Taskbar & System Tray
+/* ===================================================================   Taskbar & System Tray
    ========================================================================== */
 
 .xp-taskbar {
@@ -1181,8 +1177,7 @@ html[data-theme="silver"] .tray-clock {
   text-shadow: none;
 }
 
-/* ==========================================================================
-   Start Menu
+/* ===================================================================   Start Menu
    ========================================================================== */
 
 .start-menu {
@@ -1402,8 +1397,7 @@ html[data-theme="silver"] .start-footer-btn {
   text-shadow: none;
 }
 
-/* ==========================================================================
-   Desktop Context Menu & Welcome Balloon
+/* ===================================================================   Desktop Context Menu & Welcome Balloon
    ========================================================================== */
 
 .xp-context-menu {
@@ -1542,8 +1536,7 @@ button.xp-balloon-close:active:not(:disabled) {
   border-top: 9px solid #ffffe1;
 }
 
-/* ==========================================================================
-   XP Welcome / Log Off, Shutdown Dialog & Screensaver
+/* ===================================================================   XP Welcome / Log Off, Shutdown Dialog & Screensaver
    ========================================================================== */
 
 .xp-welcome-screen {
@@ -1821,8 +1814,7 @@ button.xp-power-choice:active:not(:disabled) {
   pointer-events: none;
 }
 
-/* ==========================================================================
-   Mobile / Narrow Screen Responsive Polish
+/* ===================================================================   Mobile / Narrow Screen Responsive Polish
    ========================================================================== */
 
 @media (max-width: 780px) {
@@ -2028,3 +2020,50 @@ button.bardle-gadget-play {
   top: -10px;
 }
 
+/* The tint sits above the wallpaper and below every desktop control. */
+.xp-desktop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #a00000;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 120s linear;
+}
+.xp-desktop.watanagashi::before { opacity: .65; }
+.watanagashi-clock { color: #ffd1d1; text-shadow: 1px 0 #800000; }
+.egg-oyashiro {
+  max-width: min(440px, 85vw);
+  padding: 28px;
+  color: #f2d6d6;
+  background: #240606;
+  border: 2px solid #900;
+  text-align: center;
+}
+.egg-oyashiro::backdrop { background: #240000b8; }
+.egg-oyashiro h2 { font-size: 42px; margin: 0 0 16px; }
+.egg-update { padding: 16px; height: 100%; overflow: auto; }
+.egg-update h2 { color: #17438b; font-size: 19px; }
+.egg-update-changelog { padding-left: 20px; max-height: 180px; overflow: auto; background: white; }
+.egg-update-changelog li { margin: 8px 0; overflow-wrap: anywhere; }
+.egg-update progress { width: 100%; margin-bottom: 12px; accent-color: #3aab35; }
+.egg-update small { display: block; margin-top: 12px; }
+.egg-update-balloon {
+  position: fixed;
+  bottom: calc(var(--xp-taskbar-h) + 10px);
+  right: 12px;
+  z-index: 100000;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  background: #ffffe1;
+  border: 1px solid #555;
+  border-radius: 7px;
+  box-shadow: 2px 2px 4px #0005;
+}
+.egg-update-balloon button { border: 0; background: transparent; color: #111; cursor: pointer; }
+.egg-update-balloon button:first-child { font-weight: bold; }
+@media (prefers-reduced-motion: reduce) {
+  .xp-desktop::before { transition: none; }
+  .xp-desktop.watanagashi::before { opacity: .35; }
+}

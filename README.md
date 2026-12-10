@@ -38,7 +38,7 @@ node --test tests/test_music_analysis.mjs
 ## Customizing Content
 
 - **About bio:** Edit `site/content/about.txt`
-- **Gallery images:** Drop `.jpg`, `.jpeg`, `.png`, `.webp`, or `.gif` files in `site/content/gallery/` and register them in `site/content/gallery.json`
+- **Gallery images:** Set `ZUKAN_ALBUM_ID` to the UUID of the Zukan album to publish in My Pictures. Pictures and GIFs are loaded through the Zukan API, including all cursor pages; no gallery.json edits are needed. Set `ZUKAN_API_KEY` on the server if the instance requires authentication (the current instance does). Only publish an album whose contents you intend to expose to all visitors. Credentials never reach the browser. The server caches album metadata for five minutes and serves only images in that album. Empty, unconfigured, and unavailable albums have separate messages with a refresh button.
 - **Music tracks:** Drop `.mp3`, `.ogg`, or `.wav` files in `site/content/music/` and register them in `site/content/music.json`
 - **Blog posts:** Add a `.md` file in `site/content/blog/` and register it in `site/content/blog/index.json`
 
@@ -59,6 +59,8 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 | `STATIC_DIR` | `./site` (`/app/site` in Docker) | Static frontend directory |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Persistent data directory |
 | `DB_PATH` | `<DATA_DIR>/guestbook.db` | SQLite database path for Guestbook entries |
+| `ZUKAN_ALBUM_ID` | `""` | UUID of the Zukan album to publish in My Pictures |
+| `ZUKAN_API_KEY` | `""` | Optional server-only Zukan API key for the authenticated API |
 | `ADMIN_TOKEN` | `""` | Optional token for Guestbook moderation and owner posting |
 | `RATE_LIMIT_SALT` | Random per startup | Salt for hashing rate-limit client identifiers |
 | `TURNSTILE_SITE_KEY` | `""` | Cloudflare Turnstile site key, served to the frontend via `GET /api/config` |
@@ -66,6 +68,21 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 | `REQUEST_LIMIT_PER_MINUTE` | `600` | Per-client origin request limit (all GET/HEAD/POST/DELETE requests except reads of robots.txt and healthz); `0` disables |
 
 ## Desktop Easter Eggs
+
+During June 1–30 in the visitor’s local calendar, the wallpaper slowly gains a
+red tint over two minutes and the taskbar clock occasionally slips to 1983 for a
+second. The date tooltip follows the glitch. Reduced motion uses a static tint.
+Run `oyashiro` (or `oyash`) for a dismissible Hinamizawa surprise, available all year.
+
+Windows Update checks after a random two to five minutes, with at most one
+notification per browser per day. Choose “Important updates are available” for a
+pretend installation and the latest twelve git commit subjects. `wuapp` in Run
+opens it directly. Completing the animation remembers the deployment locally;
+no restart occurs. New deployments become eligible again after the reminder
+cooldown. Git history is read at local server startup. Docker builds generate a
+manifest in an intermediate stage; git and repository history stay out of the
+runtime image. Build from a git checkout, with at least twelve commits available
+for a full changelog (`fetch-depth: 12` in CI).
 
 Open **Start → Run…** and try `clippy`, `bsod`, `credits`, `starfield`, or `logon.scr`.
 `help` lists all supported commands, including `winver`, `mspaint`, `notepad`, and `iexplore`.

@@ -1,5 +1,7 @@
 // A few optional souvenirs from the family PC era.
 import { playBalloon, playClick } from './sound.js';
+import { showOyashiro } from './watanagashi.js';
+import { initWindowsUpdate } from './windows-update.js';
 import { createClippyAssistant } from './clippy-assistant.js';
 
 const TIPS = [
@@ -53,6 +55,7 @@ function createCreditsApp() {
 }
 
 export function initEasterEggs(wm, { startScreensaver }) {
+  initWindowsUpdate(wm);
   let clippy = null;
   wm.registerApp('assistant', {
     launch() {
@@ -91,6 +94,9 @@ export function initEasterEggs(wm, { startScreensaver }) {
   }
 
   const commands = {
+    oyashiro: showOyashiro,
+    oyash: showOyashiro,
+    wuapp: () => wm.openApp('windows-update'),
     clippy: () => wm.openApp('assistant'),
     credits: () => wm.openApp('credits'),
     bsod: blueScreen,
