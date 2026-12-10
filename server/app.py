@@ -418,11 +418,33 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(HTTPStatus.BAD_REQUEST, "Invalid JSON body.")
             return
 
+        # Authenticate only from the message prefix, before validation or storage.
+        # No client-supplied identity flag or HTTP header grants owner posting.
+        owner_authenticated = False
+        admin_token = self.server.config.admin_token
+        if admin_token and isinstance(data, dict) and isinstance(data.get("message"), str):
+            message = data["message"]
+            prefix = message[:len(admin_token)]
+            remainder = message[len(admin_token):]
+            if hmac.compare_digest(
+                prefix.encode("utf-8", "surrogatepass"), admin_token.encode("utf-8", "surrogatepass"),
+            ) and (
+                not remainder or remainder[0].isspace()
+            ):
+                owner_authenticated = True
+                data["message"] = remainder.lstrip()
+
         try:
             cleaned = validate_guestbook_payload(
                 data,
                 max_png_bytes=self.server.config.max_png_bytes,
+                owner_authenticated=owner_authenticated,
             )
+            # Reject misplaced or repeated credentials rather than publishing them.
+            if admin_token and any(
+                admin_token in value for value in cleaned.values() if isinstance(value, str)
+            ):
+                raise ValidationError("Invalid submission.")
         except AuthorNameError as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {
                 "error": str(exc), "code": exc.code, "field": "author",

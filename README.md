@@ -59,7 +59,7 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 | `STATIC_DIR` | `./site` (`/app/site` in Docker) | Static frontend directory |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Persistent data directory |
 | `DB_PATH` | `<DATA_DIR>/guestbook.db` | SQLite database path for Guestbook entries |
-| `ADMIN_TOKEN` | `""` | Optional bearer/header token for Guestbook moderation |
+| `ADMIN_TOKEN` | `""` | Optional token for Guestbook moderation and owner posting |
 | `RATE_LIMIT_SALT` | Random per startup | Salt for hashing rate-limit client identifiers |
 | `REQUEST_LIMIT_PER_MINUTE` | `600` | Per-client origin request limit (all GET/HEAD/POST/DELETE requests except reads of robots.txt and healthz); `0` disables |
 
@@ -146,22 +146,21 @@ machine-readable `author_reserved` or `author_forbidden` code. The frontend show
 the server warning by the name field, focuses it, and preserves the message and
 Paint attachment so the visitor can correct the name and retry.
 
-Owner authentication has not been added: even a request using the moderation
-ADMIN_TOKEN cannot post under a reserved name through the public endpoint.
-Options for authenticated owner posting:
+Owner posting is handled only on the server, with no visitor-facing controls or
+frontend authentication logic. Start the message with the configured `ADMIN_TOKEN`,
+followed by whitespace and the message. The server strips the prefix before
+validation and storage and chooses the canonical author `starsbit`, regardless of
+the submitted name. For a drawing-only post, the token alone is sufficient.
+The name field must still be filled in. Use the reserved name `starsbit` so a
+mistyped token is rejected rather than posted as an ordinary visitor message.
 
-1. Recommended for the existing Tunnel: a private owner page/API behind Cloudflare
-   Access restricted to your identity. Validate the Access JWT signature,
-   issuer, audience, expiry, and allowed identity before using a server-chosen
-   reserved author name. Never trust an email header or `is_owner` body flag alone.
-2. A small private CLI/script with a separate owner-only bearer token held in a
-   server environment variable. Simpler than a browser login; do not embed the
-   token in the frontend or URL, and do not reuse the moderation token.
-3. A dedicated owner login with a passkey and server-side session. More work,
-   but convenient if an admin interface grows beyond posting to the guestbook.
-
-Cloudflare Access JWT validation:
-https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+The stripped message retains the 500-character limit (the existing browser field
+allows 500 characters including the prefix). Normal validation and posting rate
+limits still apply. Misplaced or repeated occurrences of the configured token in
+stored fields are rejected with a generic error. Request bodies are not logged;
+credentials are not returned in API responses or saved in browser storage.
+An empty `ADMIN_TOKEN` disables owner posting. HTTP authorization headers and
+client-supplied identity flags do not grant owner posting.
 
 ## Audio playback
 

@@ -418,7 +418,7 @@ export function createPaintApp() {
 
         if (activeTool === 'pencil' || activeTool === 'brush' || activeTool === 'eraser') {
           g.strokeStyle = activeTool === 'eraser' ? bgColor : strokeColor();
-          g.lineWidth = activeTool === 'pencil' ? Math.min(2, brushSize) : brushSize * 1.5;
+          g.lineWidth = activeTool === 'pencil' ? brushSize : brushSize * 1.5;
           g.lineCap = 'round';
           g.lineJoin = 'round';
           g.beginPath();
@@ -487,9 +487,9 @@ export function createPaintApp() {
 
         if (activeTool === 'pencil' || activeTool === 'brush' || activeTool === 'eraser') {
           g.fillStyle = activeTool === 'eraser' ? bgColor : strokeColor();
-          const rad = (activeTool === 'pencil' ? Math.min(2, brushSize) : brushSize * 1.5) / 2;
+          const rad = (activeTool === 'pencil' ? brushSize : brushSize * 1.5) / 2;
           g.beginPath();
-          g.arc(pt.x, pt.y, Math.max(0.6, rad), 0, Math.PI * 2);
+          g.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
           g.fill();
         } else if (activeTool === 'line' || activeTool === 'rect' || activeTool === 'ellipse') {
           shapeSnap = g.getImageData(0, 0, canvas.width, canvas.height);

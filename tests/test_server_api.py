@@ -368,6 +368,86 @@ class TestServerAPI(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(data["entry"]["author"], "Visitor")
 
+    def test_owner_message_prefix_is_stripped_before_response_and_persistence(self) -> None:
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, rate_limit_cooldown_seconds=0)
+        token = self.harness.config.admin_token
+        with self.assertLogs("server.app", level="INFO") as logs:
+            for separator in (" ", "\n", "\r\n", "\t"):
+                status, _, data = self.harness.post_json("/api/guestbook", {
+                    "author": "stars", "message": token + separator + "Hello from me!",
+                })
+                self.assertEqual(status, 201)
+                self.assertEqual(data["entry"]["author"], "starsbit")
+                self.assertEqual(data["entry"]["message"], "Hello from me!")
+                self.assertNotIn(token, json.dumps(data))
+        self.assertNotIn(token, "\n".join(logs.output))
+        self.harness.close()
+        for path in self.data_dir.iterdir():
+            if path.is_file():
+                self.assertNotIn(token.encode(), path.read_bytes())
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir)
+        _, _, body = self.harness.request("GET", "/api/guestbook")
+        entries = json.loads(body)["entries"]
+        self.assertEqual(len(entries), 4)
+        self.assertTrue(all(entry["author"] == "starsbit" for entry in entries))
+        self.assertNotIn(token.encode(), body)
+
+    def test_owner_prefix_retains_message_and_drawing_validation(self) -> None:
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, rate_limit_cooldown_seconds=0)
+        token = self.harness.config.admin_token
+        for message in (token, token + " " + "x" * 501):
+            status, _, data = self.harness.post_json("/api/guestbook", {
+                "author": "stars", "message": message,
+            })
+            self.assertEqual(status, 400)
+            self.assertNotIn(token, json.dumps(data))
+        status, _, data = self.harness.post_json("/api/guestbook", {
+            "author": "Visitor", "message": token + " " + "x" * 500,
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(data["entry"]["author"], "starsbit")
+        self.assertEqual(data["entry"]["message"], "x" * 500)
+        status, _, data = self.harness.post_json("/api/guestbook", {
+            "author": "starsbit", "message": token,
+            "drawing_data_url": _make_png_data_url(),
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(data["entry"]["message"], "")
+
+    def test_misplaced_or_repeated_admin_token_is_never_published(self) -> None:
+        token = self.harness.config.admin_token
+        for fields in (
+            {"message": "Hello " + token},
+            {"message": token + "suffix hello"},
+            {"message": token + " Hello " + token},
+            {"message": "Hello", "author": token},
+            {"message": "Hello", "website": "https://example.com/" + token},
+        ):
+            status, _, data = self.harness.post_json("/api/guestbook", {
+                "author": "Visitor", **fields,
+            })
+            self.assertEqual(status, 400)
+            self.assertNotIn(token, json.dumps(data))
+        _, _, body = self.harness.request("GET", "/api/guestbook")
+        self.assertEqual(json.loads(body)["total"], 0)
+
+    def test_wrong_or_disabled_prefix_cannot_post_as_owner(self) -> None:
+        for message in ("wrong-token Hello", "TEST-ADMIN-SECRET Hello", "\ud800 Hello"):
+            status, _, data = self.harness.post_json("/api/guestbook", {
+                "author": "stars", "message": message, "owner_authenticated": True,
+            })
+            self.assertEqual(status, 400)
+            self.assertEqual(data["code"], "author_reserved")
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, admin_token="")
+        status, _, data = self.harness.post_json("/api/guestbook", {
+            "author": "stars", "message": "test-admin-secret Hello",
+        })
+        self.assertEqual(status, 400)
+        self.assertEqual(data["code"], "author_reserved")
+
     def test_guestbook_crud_pagination_and_persistence(self) -> None:
         status, headers, raw = self.harness.request("GET", "/api/guestbook")
         self.assertEqual(status, 200)

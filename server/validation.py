@@ -161,7 +161,9 @@ def _validate_website(raw_website: Any) -> Optional[str]:
     return website
 
 
-def validate_guestbook_payload(data: object, max_png_bytes: int = 131072) -> dict[str, Any]:
+def validate_guestbook_payload(
+    data: object, max_png_bytes: int = 131072, *, owner_authenticated: bool = False,
+) -> dict[str, Any]:
     """Validate and normalize an incoming guestbook JSON payload."""
     if not isinstance(data, dict):
         raise ValidationError("Payload must be a JSON object.")
@@ -177,7 +179,10 @@ def validate_guestbook_payload(data: object, max_png_bytes: int = 131072) -> dic
     author = _strip_control_chars(raw_author).strip()
     if not (1 <= len(author) <= 32):
         raise ValidationError("Author must be between 1 and 32 characters.")
-    validate_author_name(author)
+    if owner_authenticated:
+        author = "starsbit"
+    else:
+        validate_author_name(author)
 
     website = _validate_website(data.get("website"))
 
