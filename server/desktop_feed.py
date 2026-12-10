@@ -20,7 +20,11 @@ class ZukanFeed:
         self._media_ids = set()
 
     def _read(self, path, limit):
-        headers = {"Accept": "application/json" if path.startswith("albums/") else "image/*"}
+        # Cloudflare in front of Zukan rejects the default Python-urllib User-Agent (error 1010).
+        headers = {
+            "Accept": "application/json" if path.startswith("albums/") else "image/*",
+            "User-Agent": "pc.starsbit.moe-gallery/1.0 (+https://pc.starsbit.moe/)",
+        }
         if self.config.zukan_api_key:
             headers["Authorization"] = f"Bearer {self.config.zukan_api_key}"
         request = urllib.request.Request(f"https://zukan.starsbit.moe/api/v1/{path}", headers=headers)
