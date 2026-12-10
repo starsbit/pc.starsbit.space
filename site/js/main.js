@@ -344,6 +344,13 @@ function boot() {
       silent: true,
     });
   }
+  // Keep the guestbook visible, toward the lower right of the desktop so
+  // about.txt remains readable on the left. Narrow screens keep their layout.
+  const guestbookPosition = window.innerWidth > 900 ? {
+    left: Math.max(14, window.innerWidth - 744),
+    top: Math.max(80, Math.min(220, window.innerHeight - 580)),
+  } : {};
+  wm.openApp('guestbook', { ...guestbookPosition, silent: true });
 }
 
 boot();
