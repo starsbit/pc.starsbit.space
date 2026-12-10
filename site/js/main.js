@@ -13,6 +13,7 @@ import {
 import { applyDesktopAppearance, getPrefs, on, setSoundEnabled } from './store.js';
 import { WindowManager } from './window-manager.js';
 import { recordPageVisit } from './visits.js';
+import { createPipes } from './pipes.js';
 
 import { createBlogOutlookApp } from './apps/blog-outlook.js';
 import { createDisplayPropsApp } from './apps/display-props.js';
@@ -190,7 +191,7 @@ function boot() {
     }, 350);
   });
 
-  // Screensaver Canvas Runner (Starfield & Bouncing Windows XP Logo)
+  // Screensaver Canvas Runner (3D Pipes, Starfield & Bouncing Windows XP Logo)
   const ssOverlay = document.getElementById('xp-screensaver');
   const ssCanvas = document.getElementById('xp-screensaver-canvas');
   let ssRaf = 0;
@@ -216,6 +217,8 @@ function boot() {
     ssOverlay.hidden = false;
     ssArmedAt = performance.now() + 350;
     const sctx = ssCanvas.getContext('2d');
+    const pipes = mode === 'pipes' ? createPipes() : null;
+    let lastFrameTime = 0;
 
     const stars = Array.from({ length: 160 }, () => ({
       x: (Math.random() - 0.5) * 2,
@@ -228,8 +231,10 @@ function boot() {
     let vx = 2.4;
     let vy = 1.9;
 
-    const frame = () => {
+    const frame = (now) => {
       ssRaf = requestAnimationFrame(frame);
+      const dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 1 / 60;
+      lastFrameTime = now;
       const w = window.innerWidth;
       const h = window.innerHeight;
       if (ssCanvas.width !== w || ssCanvas.height !== h) {
@@ -240,7 +245,9 @@ function boot() {
       sctx.fillStyle = '#000000';
       sctx.fillRect(0, 0, w, h);
 
-      if (mode === 'bounce') {
+      if (mode === 'pipes') {
+        pipes.draw(sctx, w, h, dt);
+      } else if (mode === 'bounce') {
         const logoW = Math.min(240, Math.max(130, w * 0.22));
         const ratio = ssLogoImg.naturalWidth ? ssLogoImg.naturalHeight / ssLogoImg.naturalWidth : 0.6;
         const logoH = logoW * ratio;

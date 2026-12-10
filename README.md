@@ -175,3 +175,9 @@ Web Audio failures do not prevent music playback.
 Playback rejection, loading, and decode errors appear inside the player with an
 “Open track directly” link. For VS Code embedded previews that block playback,
 open the page or audio track in a regular browser and press Play.
+
+Choose **3D Pipes** from Media Player's visualization menu for colorful, growing
+tubes that react to music energy and bass beats. Pause or silence holds the scene
+still. The same animation runs continuously as a screen saver: open **Display
+Properties → Screen Saver → 3D Pipes**, then Preview or Apply. Each scene clears
+and starts over periodically.

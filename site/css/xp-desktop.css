@@ -80,8 +80,24 @@
 }
 
 html[data-theme="olive"] {
+  --xp-selection-detail: #ffffff;
+  --xp-control-border: #78865b;
+  --xp-hover-bg: #f0f3e5;
+  --xp-pressed-bg: #dfe6c8;
+  --xp-selected-bg: #d3dfb5;
+  --xp-accent-text: #4d5f23;
+  --xp-panel-bg: #e8edd6;
+  --xp-panel-border: #b8c499;
+  --xp-toolbar-bg: linear-gradient(180deg, #f8f9f2 0%, #e8edd6 100%);
+  --xp-toolbar-hover-bg: linear-gradient(180deg, #ffffff 0%, #e1e8cd 100%);
+  --xp-toolbar-pressed-bg: #d3dbbf;
+  --xp-muted-surface: #e8edd6;
+  --xp-panel-gradient: linear-gradient(180deg, #f8f9f2 0%, #dfe6c8 100%);
+  --xp-inactive-text: #e8edd6;
+  --xp-task-border: rgba(65, 80, 31, 0.65);
+  --xp-task-active-border: rgba(49, 64, 21, 0.85);
   --xp-surface: #ece9d8;
-  --xp-selection: #93a070;
+  --xp-selection: #657b39;
   --xp-selection-soft: rgba(147, 160, 112, 0.45);
   --luna-title-bg: linear-gradient(
     180deg,
@@ -108,8 +124,24 @@ html[data-theme="olive"] {
 }
 
 html[data-theme="silver"] {
+  --xp-selection-detail: #ffffff;
+  --xp-control-border: #8f93a8;
+  --xp-hover-bg: #f1f2f7;
+  --xp-pressed-bg: #e0e3ef;
+  --xp-selected-bg: #d1d4e1;
+  --xp-accent-text: #3f4359;
+  --xp-panel-bg: #e6e7ef;
+  --xp-panel-border: #b8bccd;
+  --xp-toolbar-bg: linear-gradient(180deg, #fafafd 0%, #ececf0 100%);
+  --xp-toolbar-hover-bg: linear-gradient(180deg, #ffffff 0%, #e6e7ef 100%);
+  --xp-toolbar-pressed-bg: #d5d7e3;
+  --xp-muted-surface: #e6e7ef;
+  --xp-panel-gradient: linear-gradient(180deg, #fafafd 0%, #dcdfea 100%);
+  --xp-inactive-text: #666a7d;
+  --xp-task-border: rgba(80, 84, 105, 0.55);
+  --xp-task-active-border: rgba(80, 84, 105, 0.85);
   --xp-surface: #ececf0;
-  --xp-selection: #b2b4bf;
+  --xp-selection: #70758d;
   --xp-selection-soft: rgba(140, 146, 168, 0.45);
   --luna-title-bg: linear-gradient(
     180deg,
@@ -182,6 +214,119 @@ pre, code {
 button {
   font-family: var(--xp-font);
   font-size: 11px;
+}
+
+/* Theme the XP.css controls as well as our custom window chrome. Low-specificity
+   scope lets app-specific controls retain their own styling and state rules. */
+:where(html[data-theme="olive"], html[data-theme="silver"]) button {
+  border-color: var(--xp-control-border);
+  background: var(--xp-toolbar-bg);
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) button:not(:disabled).active,
+:where(html[data-theme="olive"], html[data-theme="silver"]) button:not(:disabled):active {
+  background: var(--xp-toolbar-pressed-bg);
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) button.focused,
+:where(html[data-theme="olive"], html[data-theme="silver"]) button:focus {
+  box-shadow: inset 0 0 0 2px var(--xp-selection-soft);
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) input[type="text"],
+:where(html[data-theme="olive"], html[data-theme="silver"]) input[type="email"],
+:where(html[data-theme="olive"], html[data-theme="silver"]) input[type="password"] {
+  border-color: var(--xp-control-border);
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) ::selection,
+:where(html[data-theme="olive"], html[data-theme="silver"]) input::selection,
+:where(html[data-theme="olive"], html[data-theme="silver"]) textarea::selection {
+  background: var(--xp-selection);
+  color: #ffffff;
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) select,
+:where(html[data-theme="olive"], html[data-theme="silver"]) select:active {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7L3.5 4z' fill='%233f4350'/%3E%3C/svg%3E"), var(--luna-task-btn);
+  background-size: 7px 4px, 17px calc(100% - 4px);
+  background-position: right 7px center, right 2px center;
+  background-repeat: no-repeat;
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) select:focus {
+  background-color: var(--xp-selection);
+}
+
+:where(html[data-theme="olive"], html[data-theme="silver"]) legend {
+  color: var(--xp-accent-text);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-track:vertical,
+html[data-theme="silver"] ::-webkit-scrollbar-track:vertical,
+html[data-theme="olive"] ::-webkit-scrollbar-track:horizontal ,
+html[data-theme="silver"] ::-webkit-scrollbar-track:horizontal {
+  background: var(--xp-surface);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-corner ,
+html[data-theme="silver"] ::-webkit-scrollbar-corner {
+  background: var(--xp-surface);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-thumb,
+html[data-theme="silver"] ::-webkit-scrollbar-thumb,
+html[data-theme="olive"] ::-webkit-scrollbar-thumb:vertical,
+html[data-theme="silver"] ::-webkit-scrollbar-thumb:vertical,
+html[data-theme="olive"] ::-webkit-scrollbar-thumb:horizontal ,
+html[data-theme="silver"] ::-webkit-scrollbar-thumb:horizontal {
+  background: var(--luna-task-btn);
+  border: 1px solid var(--xp-control-border);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-thumb:hover ,
+html[data-theme="silver"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--luna-task-btn-hover);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-thumb:active ,
+html[data-theme="silver"] ::-webkit-scrollbar-thumb:active {
+  background: var(--luna-task-btn-active);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-button ,
+html[data-theme="silver"] ::-webkit-scrollbar-button {
+  background-color: var(--xp-panel-bg);
+  border: 1px solid var(--xp-control-border);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-button:hover ,
+html[data-theme="silver"] ::-webkit-scrollbar-button:hover {
+  background-color: var(--xp-pressed-bg);
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-button:vertical:start ,
+html[data-theme="silver"] ::-webkit-scrollbar-button:vertical:start {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 4h7L3.5 0z' fill='%233f4350'/%3E%3C/svg%3E");
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-button:vertical:end ,
+html[data-theme="silver"] ::-webkit-scrollbar-button:vertical:end {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7L3.5 4z' fill='%233f4350'/%3E%3C/svg%3E");
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-button:horizontal:start ,
+html[data-theme="silver"] ::-webkit-scrollbar-button:horizontal:start {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M4 0v7L0 3.5z' fill='%233f4350'/%3E%3C/svg%3E");
+}
+
+html[data-theme="olive"] ::-webkit-scrollbar-button:horizontal:end ,
+html[data-theme="silver"] ::-webkit-scrollbar-button:horizontal:end {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M0 0v7l4-3.5z' fill='%233f4350'/%3E%3C/svg%3E");
 }
 
 /* ==========================================================================
@@ -438,7 +583,7 @@ html[data-theme="silver"] .xp-titlebar-text {
 }
 
 .xp-window.inactive .xp-titlebar-text {
-  color: #dbe6fa;
+  color: var(--xp-inactive-text, #dbe6fa);
   text-shadow: none;
 }
 
@@ -608,7 +753,7 @@ html[data-theme="silver"] button.xp-win-btn:not(.xp-win-btn-close):active:not(:d
   gap: 2px;
   padding: 1px 4px;
   background: var(--xp-surface);
-  border-bottom: 1px solid #d0ccb8;
+  border-bottom: 1px solid var(--xp-panel-border, #d0ccb8);
   flex: 0 0 auto;
   user-select: none;
 }
@@ -717,7 +862,7 @@ button.xp-menu-item:active:not(:disabled) {
   min-height: 21px;
   flex: 0 0 auto;
   background: var(--xp-surface);
-  border-top: 1px solid #d4d0c0;
+  border-top: 1px solid var(--xp-panel-border, #d4d0c0);
   font-size: 11px;
   color: #333;
   user-select: none;
@@ -727,7 +872,7 @@ button.xp-menu-item:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-left: 1px solid #c9c5b4;
+  border-left: 1px solid var(--xp-panel-border, #c9c5b4);
   padding-left: 8px;
 }
 
@@ -895,7 +1040,7 @@ button.ql-btn:active:not(:disabled) {
   height: 24px;
   min-height: 24px;
   padding: 0 8px;
-  border: 1px solid rgba(12, 42, 114, 0.65);
+  border: 1px solid var(--xp-task-border, rgba(12, 42, 114, 0.65));
   border-radius: 3px;
   background: var(--luna-task-btn);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -930,7 +1075,7 @@ button.taskbar-btn.active:focus,
 button.taskbar-btn.active:active:not(:disabled) {
   background: var(--luna-task-btn-active);
   box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.45);
-  border-color: rgba(8, 28, 82, 0.85);
+  border-color: var(--xp-task-active-border, rgba(8, 28, 82, 0.85));
 }
 
 .taskbar-btn.minimized {
@@ -964,7 +1109,7 @@ html[data-theme="silver"] .taskbar-btn-label {
   gap: 4px;
   padding: 0 10px 0 8px;
   background: var(--luna-tray-bg);
-  border-left: 1px solid rgba(0, 28, 85, 0.45);
+  border-left: 1px solid var(--xp-task-border, rgba(0, 28, 85, 0.45));
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.28);
   color: #ffffff;
 }
@@ -1072,7 +1217,7 @@ html[data-theme="silver"] .tray-clock {
   border-radius: 5px;
   box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.4);
   overflow: hidden;
-  background: linear-gradient(180deg, #f3f7ff 0%, #c8dbf8 100%);
+  background: var(--xp-panel-gradient, linear-gradient(180deg, #f3f7ff 0%, #c8dbf8 100%));
   padding: 3px;
   display: flex;
   align-items: center;
@@ -1133,13 +1278,13 @@ html[data-theme="silver"] .tray-clock {
   gap: 8px;
   text-align: left;
   text-decoration: none;
-  color: #1d2a44;
+  color: var(--xp-accent-text, #1d2a44);
   cursor: pointer;
 }
 
 button.start-item:focus {
   box-shadow: none;
-  outline: 1px dotted #1d2a44;
+  outline: 1px dotted var(--xp-accent-text, #1d2a44);
   outline-offset: -2px;
 }
 
@@ -1152,7 +1297,7 @@ button.start-item:focus {
 
 .start-item:hover:not(:disabled) small,
 .start-item:active:not(:disabled) small {
-  color: #dbe9ff;
+  color: var(--xp-selection-detail, #dbe9ff);
 }
 
 .start-item-text {
@@ -1174,7 +1319,7 @@ button.start-item:focus {
 .start-item-right {
   padding: 5px 7px;
   font-size: 11px;
-  color: #0e2c5c;
+  color: var(--xp-accent-text, #0e2c5c);
 }
 
 .start-item-bold {
@@ -1197,11 +1342,11 @@ button.start-item:focus {
 .start-divider {
   height: 1px;
   margin: 4px 6px;
-  background: linear-gradient(90deg, transparent, #c8d2e0 20%, #c8d2e0 80%, transparent);
+  background: linear-gradient(90deg, transparent, var(--xp-panel-border, #c8d2e0) 20%, var(--xp-panel-border, #c8d2e0) 80%, transparent);
 }
 
 .start-divider-right {
-  background: linear-gradient(90deg, transparent, #9ebce2 20%, #9ebce2 80%, transparent);
+  background: linear-gradient(90deg, transparent, var(--xp-panel-border, #9ebce2) 20%, var(--xp-panel-border, #9ebce2) 80%, transparent);
 }
 
 .start-spacer {
@@ -1249,6 +1394,12 @@ button.start-footer-btn:active:not(:disabled) {
   background: rgba(0, 0, 0, 0.22);
   border-color: rgba(255, 255, 255, 0.3);
   box-shadow: none;
+}
+
+html[data-theme="silver"] .start-user-name,
+html[data-theme="silver"] .start-footer-btn {
+  color: #1f2230;
+  text-shadow: none;
 }
 
 /* ==========================================================================

@@ -1,6 +1,7 @@
 // Windows Media Player 9 (XP Luna Skin) with live canvas visualizers & local file support.
 import { playClick, playError } from '../sound.js';
 import { createAudioMeter, VISUALIZER_FFT_SIZE, VISUALIZER_BAR_COUNT } from '../music-analysis.js';
+import { createPipes } from '../pipes.js';
 
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -56,6 +57,7 @@ export function createMusicWmpApp() {
         ['bars', 'Alchemy: Bars'],
         ['wave', 'Scope: Wave'],
         ['stars', 'Ambience: Starfield'],
+        ['pipes', '3D Pipes'],
       ]) {
         const opt = document.createElement('option');
         opt.value = val;
@@ -356,7 +358,7 @@ export function createMusicWmpApp() {
           }
           const hint = document.createElement('div');
           hint.style.padding = '8px';
-          hint.style.color = '#9cb8eb';
+          hint.style.color = 'var(--wmp-playlist-text, #9cb8eb)';
           hint.style.fontSize = '11px';
           hint.textContent = playlistState === 'error'
             ? 'Playlist unavailable. You can still open local audio files.'
@@ -619,6 +621,7 @@ export function createMusicWmpApp() {
 
       // Visualizer loop
       const vctx = canvas.getContext('2d');
+      const pipes = createPipes();
       const stars = Array.from({ length: 72 }, () => ({
         x: (Math.random() - 0.5) * 2,
         y: (Math.random() - 0.5) * 2,
@@ -650,11 +653,18 @@ export function createMusicWmpApp() {
           analyser.getFloatTimeDomainData(timeData);
         }
         const meter = audioMeter?.update(freqData, timeData, dt, Boolean(active));
+        if (visMode === 'pipes') {
+          const speed = active && meter?.rms > 0.00005
+            ? meter.energy * 2 + meter.beat * 2 : 0;
+          pipes.draw(vctx, w, h, dt, speed);
+        }
         if (isPlaying && !canAnalyse) {
           vctx.fillStyle = '#9cb8eb';
           vctx.font = '11px Tahoma, sans-serif';
           vctx.fillText(analyserFailed ? 'Audio-reactive visuals unavailable in this browser.' : 'Waiting for audio analysis…', 12, 20);
         }
+
+        if (visMode === 'pipes') return;
 
         if (visMode === 'stars') {
           const speed = active && meter?.rms > 0.00005

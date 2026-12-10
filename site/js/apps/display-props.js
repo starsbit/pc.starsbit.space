@@ -279,6 +279,7 @@ export function createDisplayPropsApp() {
         for (const [val, text] of [
           ['none', '(None)'],
           ['starfield', 'Starfield'],
+          ['pipes', '3D Pipes'],
           ['bounce', 'Windows XP Logo'],
         ]) {
           const opt = document.createElement('option');
