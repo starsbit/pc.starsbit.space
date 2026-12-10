@@ -1,4 +1,5 @@
-// "Daily Bardle" desktop gadget: today's status, streak and time until the next puzzle.
+// "Daily Bardle" tray icon + flyout: today's status, streak and time until the next puzzle.
+// The flyout opens by itself once per session when a streak is alive but today's puzzle is not played yet.
 // Streaks live in bardle.starsbit.moe's localStorage. A hidden frame of its /en-US/streak-bridge.html
 // posts them here (same site, so the frame sees the same storage as playing Bardle directly or in IE).
 import { playClick } from './sound.js';
@@ -42,10 +43,28 @@ function countdown(now = new Date()) {
 
 export function initBardleWidget(wm) {
   const desktop = document.getElementById('xp-desktop');
-  if (!desktop) return;
+  const tray = document.querySelector('.taskbar-tray');
+  if (!desktop || !tray) return;
+
+  const trayBtn = document.createElement('button');
+  trayBtn.type = 'button';
+  trayBtn.className = 'tray-btn tray-bardle';
+  trayBtn.title = 'Daily Bardle';
+  trayBtn.setAttribute('aria-expanded', 'false');
+  const trayImg = document.createElement('img');
+  trayImg.src = 'assets/icons/games/bardle.png';
+  trayImg.alt = 'Daily Bardle';
+  trayImg.width = 16;
+  trayImg.height = 16;
+  const trayBadge = document.createElement('span');
+  trayBadge.className = 'tray-bardle-badge';
+  trayBadge.hidden = true;
+  trayBtn.append(trayImg, trayBadge);
+  tray.insertBefore(trayBtn, document.getElementById('tray-clock'));
 
   const gadget = document.createElement('aside');
   gadget.className = 'bardle-gadget';
+  gadget.hidden = true;
   gadget.setAttribute('aria-label', 'Daily Bardle');
 
   const head = document.createElement('div');
@@ -76,15 +95,26 @@ export function initBardleWidget(wm) {
   gadget.append(head, rows, next, play);
 
   let streaks = null;
+  let autoClose = null;
+
+  function setOpen(open) {
+    gadget.hidden = !open;
+    trayBtn.setAttribute('aria-expanded', String(open));
+    clearTimeout(autoClose);
+  }
 
   function render() {
     rows.replaceChildren();
     const now = new Date();
     let anyPlayed = false;
+    let best = 0;
+    let waiting = false;
     for (const list of LISTS) {
       const info = describeStreak(streaks?.[list.key], now);
       if (info.state === 'new' && streaks !== null && list.key === 'japan') continue;
       anyPlayed ||= info.state !== 'new';
+      best = Math.max(best, info.count);
+      waiting ||= info.state === 'open' && info.count > 0;
       const row = document.createElement('div');
       row.className = `bardle-gadget-row is-${info.state}`;
       const name = document.createElement('span');
@@ -101,7 +131,15 @@ export function initBardleWidget(wm) {
     }
     next.textContent = `Next student in ${countdown(now)} (00:00 UTC)`;
     play.textContent = anyPlayed ? "Play today's Bardle" : 'Play Bardle';
+    trayBadge.hidden = best === 0;
+    trayBadge.textContent = String(best);
+    trayBtn.title = best ? `Daily Bardle: ${best} day streak${waiting ? ', not played today' : ''}` : 'Daily Bardle';
+    trayBtn.classList.toggle('is-waiting', waiting);
+    return waiting;
   }
+
+  let reminded = false;
+  try { reminded = sessionStorage.getItem('bardle-reminded') === '1'; } catch { /* storage blocked */ }
 
   // Hidden bridge frame. It answers requests and pushes updates when Bardle saves a result.
   const bridge = document.createElement('iframe');
@@ -115,26 +153,40 @@ export function initBardleWidget(wm) {
   window.addEventListener('message', (e) => {
     if (e.origin !== BARDLE_ORIGIN || e.source !== bridge.contentWindow || e.data?.type !== 'bardle-streak') return;
     streaks = e.data.streaks && typeof e.data.streaks === 'object' ? e.data.streaks : {};
-    render();
+    if (render() && !reminded && window.innerWidth > 780) {
+      reminded = true;
+      try { sessionStorage.setItem('bardle-reminded', '1'); } catch { /* storage blocked */ }
+      setOpen(true);
+      autoClose = setTimeout(() => {
+        if (!gadget.matches(':hover, :focus-within')) setOpen(false);
+      }, 12000);
+    }
   });
 
   play.addEventListener('click', () => {
     playClick();
+    setOpen(false);
     wm.openApp('bardle');
   });
   hide.addEventListener('click', () => {
     playClick();
-    gadget.hidden = true;
-    try { sessionStorage.setItem('bardle-gadget-hidden', '1'); } catch { /* storage blocked */ }
+    setOpen(false);
   });
-  try { gadget.hidden = sessionStorage.getItem('bardle-gadget-hidden') === '1'; } catch { /* storage blocked */ }
+  trayBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    playClick();
+    setOpen(gadget.hidden);
+    if (!gadget.hidden) ask();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!gadget.hidden && !gadget.contains(e.target) && !trayBtn.contains(e.target)) setOpen(false);
+  });
 
   render();
   setInterval(() => {
     render();
     ask();
   }, 60000);
-  // Behind the windows layer so app windows always cover the gadget.
-  desktop.insertBefore(gadget, document.getElementById('windows-layer'));
+  document.body.appendChild(gadget);
   desktop.appendChild(bridge);
 }

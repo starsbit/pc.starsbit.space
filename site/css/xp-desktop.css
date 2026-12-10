@@ -1878,14 +1878,53 @@ body.xp-pointer-busy iframe {
   pointer-events: none;
 }
 
-/* Daily Bardle desktop gadget (js/bardle-widget.js) */
-.bardle-gadget {
+/* Daily Bardle tray icon + flyout (js/bardle-widget.js) */
+.tray-bardle img {
+  border-radius: 3px;
+}
+
+.tray-bardle-badge {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  right: -3px;
+  bottom: -2px;
+  min-width: 11px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: #e8550c;
+  color: #fff;
+  font-size: 9px;
+  font-weight: bold;
+  line-height: 11px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tray-bardle-badge[hidden] {
+  display: none;
+}
+
+.tray-bardle.is-waiting img {
+  animation: bardle-tray-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes bardle-tray-pulse {
+  50% { filter: brightness(1.35) drop-shadow(0 0 2px #ffd34d); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tray-bardle.is-waiting img {
+    animation: none;
+  }
+}
+
+.bardle-gadget {
+  position: fixed;
+  right: 8px;
+  bottom: calc(var(--xp-taskbar-h) + 8px);
+  z-index: 8900;
   width: 210px;
   padding: 0 0 8px;
-  background: linear-gradient(180deg, rgba(235, 246, 255, 0.94) 0%, rgba(205, 228, 252, 0.94) 100%);
+  background: linear-gradient(180deg, #ebf6ff 0%, #cde4fc 100%);
   border: 1px solid #3d6fc5;
   border-radius: 7px;
   box-shadow: 2px 3px 8px rgba(0, 20, 60, 0.35);
@@ -1989,8 +2028,3 @@ button.bardle-gadget-play {
   top: -10px;
 }
 
-@media (max-width: 780px) {
-  .bardle-gadget {
-    display: none;
-  }
-}
