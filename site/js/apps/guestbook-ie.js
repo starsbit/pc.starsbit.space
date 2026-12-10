@@ -124,7 +124,7 @@ export function createGuestbookIEApp() {
       addrFav.alt = '';
       const addrInput = document.createElement('input');
       addrInput.type = 'text';
-      addrInput.value = 'http://guestbook.starsbit.space/';
+      addrInput.value = 'http://guestbook.starsbit.moe/';
       addrInput.setAttribute('aria-label', 'Address');
       addrBox.append(addrFav, addrInput);
 
@@ -154,7 +154,7 @@ export function createGuestbookIEApp() {
       gbLink.textContent = '★ StarBook Guestbook';
       gbLink.addEventListener('click', () => {
         playClick();
-        addrInput.value = 'http://guestbook.starsbit.space/';
+        addrInput.value = 'http://guestbook.starsbit.moe/';
         loadEntries(0);
       });
 
@@ -525,7 +525,7 @@ export function createGuestbookIEApp() {
 
       async function loadEntries(offset = 0) {
         currentOffset = Math.max(0, offset);
-        sbLeft.textContent = 'Opening page http://guestbook.starsbit.space/...';
+        sbLeft.textContent = 'Opening page http://guestbook.starsbit.moe/...';
         try {
           const resp = await fetch(`/api/guestbook?limit=${PAGE_SIZE}&offset=${currentOffset}`, {
             headers: { Accept: 'application/json' },
@@ -626,7 +626,7 @@ export function createGuestbookIEApp() {
       });
       homeBtn.addEventListener('click', () => {
         playClick();
-        addrInput.value = 'http://guestbook.starsbit.space/';
+        addrInput.value = 'http://guestbook.starsbit.moe/';
         loadEntries(0);
       });
       prevBtn.addEventListener('click', () => {
@@ -643,10 +643,10 @@ export function createGuestbookIEApp() {
         const val = addrInput.value.trim();
         if (/^https?:\/\/(zukan\.)?starsbit\.moe/i.test(val)) {
           window.open(val, '_blank', 'noopener,noreferrer');
-          addrInput.value = 'http://guestbook.starsbit.space/';
+          addrInput.value = 'http://guestbook.starsbit.moe/';
           return;
         }
-        addrInput.value = 'http://guestbook.starsbit.space/';
+        addrInput.value = 'http://guestbook.starsbit.moe/';
         loadEntries(0);
       });
 

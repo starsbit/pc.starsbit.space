@@ -1,4 +1,4 @@
-"""Runtime configuration for the pc.starsbit.space server."""
+"""Runtime configuration for the starsbit.moe server."""
 
 from __future__ import annotations
 

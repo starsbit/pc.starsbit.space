@@ -107,7 +107,7 @@ export function createMusicWmpApp() {
       trackTitleEl.textContent = 'No Media Loaded';
       const trackArtistEl = document.createElement('div');
       trackArtistEl.className = 'wmp-track-artist';
-      trackArtistEl.textContent = 'starsbit — pc.starsbit.space';
+      trackArtistEl.textContent = 'starsbit — starsbit.moe';
       nowMeta.append(trackTitleEl, trackArtistEl);
 
       const timeReadout = document.createElement('div');

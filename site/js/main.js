@@ -1,4 +1,4 @@
-// Bootloader for the Windows XP Personal Desktop Portfolio (pc.starsbit.space).
+// Bootloader for the Windows XP Personal Desktop Portfolio (starsbit.moe).
 import { createAvatarElement } from './avatars.js';
 import { initDesktop } from './desktop.js';
 import { initEasterEggs } from './easter-eggs.js';

@@ -1,4 +1,4 @@
-"""Integration and unit tests for the pc.starsbit.space HTTP server."""
+"""Integration and unit tests for the starsbit.moe HTTP server."""
 
 from __future__ import annotations
 
@@ -268,8 +268,8 @@ class TestServerAPI(unittest.TestCase):
         self.assertEqual(headers["cache-control"], "no-cache")
         root = ET.fromstring(body)
         urls = [node.text for node in root.findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
-        self.assertEqual(urls, ["https://pc.starsbit.space/"])
-        self.assertEqual(robots.site_maps(), ["https://pc.starsbit.space/sitemap.xml"])
+        self.assertEqual(urls, ["https://starsbit.moe/"])
+        self.assertEqual(robots.site_maps(), ["https://starsbit.moe/sitemap.xml"])
         status, _, body = self.harness.request("HEAD", "/sitemap.xml")
         self.assertEqual(status, 200)
         self.assertEqual(body, b"")

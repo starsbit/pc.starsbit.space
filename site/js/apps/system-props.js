@@ -35,7 +35,7 @@ export function createSystemPropsApp() {
       pcImg.height = 32;
 
       const pcTag = document.createElement('small');
-      pcTag.textContent = 'pc.starsbit.space';
+      pcTag.textContent = 'starsbit.moe';
       pcTag.style.color = '#445';
 
       badge.append(logo, pcImg, pcTag);
@@ -104,7 +104,7 @@ export function createSystemPropsApp() {
           'Version 2002 • Service Pack 3',
         ]),
         mkHeading('Registered to:'),
-        mkPara(['starsbit', 'pc.starsbit.space']),
+        mkPara(['starsbit', 'starsbit.moe']),
         mkHeading('Projects:'),
         mkPara([linkMoe, linkZukan, linkHigurashi]),
         mkHeading('Quick Launch:'),

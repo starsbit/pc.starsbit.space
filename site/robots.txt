@@ -13,4 +13,4 @@ User-agent: Google-Extended
 User-agent: Applebot-Extended
 Disallow: /
 
-Sitemap: https://pc.starsbit.space/sitemap.xml
+Sitemap: https://starsbit.moe/sitemap.xml

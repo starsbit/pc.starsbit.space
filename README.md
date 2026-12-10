@@ -1,4 +1,4 @@
-# pc.starsbit.space
+# starsbit.moe
 
 Windows XP desktop personal portfolio by **starsbit**.
 
@@ -47,7 +47,7 @@ node --test tests/test_music_analysis.mjs
 Runs on the homelab k3s cluster "shipyard" (`Dockerfile` running unprivileged `python3 -m server` on `:8080`, health check at `/healthz`) and is published through a Cloudflare Tunnel. A push to `master` is deployed automatically within a few minutes once the `docker-image` check has passed. New files must be copied in `Dockerfile`.
 
 ```sh
-docker build -t pc-starsbit-space . && docker run -p 8080:8080 pc-starsbit-space
+docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 ```
 
 ### Environment Variables
@@ -93,11 +93,11 @@ with an empty JSON object records a visit. If unavailable, about.txt displays â€
 
 `/robots.txt` allows normal search indexing and rendering assets, excludes APIs and
 health checks, and disallows named training/bulk crawlers. `/sitemap.xml` lists the
-canonical homepage at `https://pc.starsbit.space/`. Desktop windows are not separate
+canonical homepage at `https://starsbit.moe/`. Desktop windows are not separate
 URLs, so the sitemap does not invent app or blog permalinks. The page includes a
 canonical link, social metadata, and a readable fallback without JavaScript.
 Update the canonical URL, sitemap, and robots.txt together if the hostname changes.
-Submit `https://pc.starsbit.space/sitemap.xml` in Google Search Console.
+Submit `https://starsbit.moe/sitemap.xml` in Google Search Console.
 
 The origin rejects self-identified GPTBot, ClaudeBot, CCBot, Bytespider, and
 meta-externalagent requests with 403, while allowing them to fetch robots.txt.

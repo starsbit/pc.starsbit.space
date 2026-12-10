@@ -1,1 +1,1 @@
-"""Automated test suite for the pc.starsbit.space server."""
+"""Automated test suite for the starsbit.moe server."""

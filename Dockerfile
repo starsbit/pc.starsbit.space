@@ -1,5 +1,5 @@
 # Production image for self-hosting (homelab k3s "shipyard"): static site + guestbook API on :8080.
-# Build: docker build -t pc-starsbit-space .   Run: docker run -p 8080:8080 pc-starsbit-space
+# Build: docker build -t starsbit-moe .   Run: docker run -p 8080:8080 starsbit-moe
 FROM python:3.12-alpine
 
 RUN addgroup -g 10001 -S appuser \

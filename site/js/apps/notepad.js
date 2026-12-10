@@ -190,7 +190,7 @@ export function createNotepadApp() {
           updateCursorStatus();
         })
         .catch(() => {
-          originalText = "Hi! I'm starsbit. Welcome to pc.starsbit.space!";
+          originalText = "Hi! I'm starsbit. Welcome to starsbit.moe!";
           textarea.value = originalText;
           textarea.readOnly = false;
         });

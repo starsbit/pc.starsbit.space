@@ -1,4 +1,4 @@
-"""Entrypoint for running the pc.starsbit.space HTTP server."""
+"""Entrypoint for running the starsbit.moe HTTP server."""
 
 from __future__ import annotations
 
