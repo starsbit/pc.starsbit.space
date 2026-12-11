@@ -10,6 +10,9 @@ import urllib.parse
 from typing import Any, Optional
 
 ALLOWED_AVATARS = (
+    "saber",
+    "rin",
+    "sakura",
     "duck",
     "dog",
     "butterfly",
@@ -28,13 +31,6 @@ ALLOWED_MOODS = (
     "anxious",
     "angry",
     "shy",
-    # Keep accepting legacy values from older cached clients.
-    "chill",
-    "coding",
-    "gaming",
-    "listening",
-    "sleepy",
-    "hyped",
 )
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"

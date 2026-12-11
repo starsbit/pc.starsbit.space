@@ -1,6 +1,9 @@
-// Classic Windows XP user-tile PNG avatars matching server/validation.py ALLOWED_AVATARS.
+// PNG user avatars matching server/validation.py ALLOWED_AVATARS.
 
 export const AVATAR_LIST = [
+  { id: 'saber', label: 'Saber' },
+  { id: 'rin', label: 'Rin' },
+  { id: 'sakura', label: 'Sakura' },
   { id: 'duck', label: 'Home' },
   { id: 'dog', label: 'Artist' },
   { id: 'butterfly', label: 'Butterfly' },

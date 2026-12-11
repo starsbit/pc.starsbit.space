@@ -289,7 +289,7 @@ export function createGuestbookIEApp() {
       moodField.append(moodLabel, moodSelect);
 
       // Avatar Picker
-      let selectedAvatar = 'duck';
+      let selectedAvatar = 'saber';
       const avatarField = document.createElement('div');
       avatarField.className = 'gb-field';
       const avatarLabel = document.createElement('label');
