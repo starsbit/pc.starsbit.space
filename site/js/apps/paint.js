@@ -530,23 +530,7 @@ export function createPaintApp() {
 
       postGbBtn.addEventListener('click', () => {
         playBalloon();
-        // Keep the full resolution PNG for Save; guestbook has a 480 × 320 limit.
-        const attachment = document.createElement('canvas');
-        const scale = Math.min(1, 480 / canvas.width, 320 / canvas.height);
-        attachment.width = Math.max(1, Math.round(canvas.width * scale));
-        attachment.height = Math.max(1, Math.round(canvas.height * scale));
-        attachment.getContext('2d').drawImage(canvas, 0, 0, attachment.width, attachment.height);
-        let drawingDataUrl = attachment.toDataURL('image/png');
-        while ((drawingDataUrl.length - 22) * 3 / 4 > 131072) {
-          const smaller = document.createElement('canvas');
-          smaller.width = Math.max(1, Math.floor(attachment.width * 0.8));
-          smaller.height = Math.max(1, Math.floor(attachment.height * 0.8));
-          smaller.getContext('2d').drawImage(attachment, 0, 0, smaller.width, smaller.height);
-          attachment.width = smaller.width;
-          attachment.height = smaller.height;
-          attachment.getContext('2d').drawImage(smaller, 0, 0);
-          drawingDataUrl = attachment.toDataURL('image/png');
-        }
+        const drawingDataUrl = canvas.toDataURL('image/png');
         emit('attach-guestbook-drawing', drawingDataUrl);
         ctx.wm.openApp('guestbook', { drawingDataUrl });
         statusMsg.textContent = 'Drawing attached! Add a message in Guestbook, then post both together.';

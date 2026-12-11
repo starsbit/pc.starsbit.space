@@ -19,8 +19,8 @@ class Config:
     db_path: Path
     admin_token: str
     rate_limit_salt: str
-    max_body_bytes: int = 196608
-    max_png_bytes: int = 131072
+    max_body_bytes: int = 12 * 1024 * 1024
+    max_png_bytes: int = 8 * 1024 * 1024
     rate_limit_window_seconds: int = 600
     rate_limit_max_posts: int = 5
     rate_limit_cooldown_seconds: int = 10

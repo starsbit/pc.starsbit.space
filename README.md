@@ -12,7 +12,7 @@ Interactive Windows XP desktop shell (`site/`) backed by a Python standard-libra
 - **Drawing Wall** - images from the guestbook with at least two favorites
 - **My Pictures & Picture and Fax Viewer** — Filmstrip/thumbnail photo gallery with zoom and slideshow
 - **Windows Media Player 9** — Audio player with playlist, visualizer, and local audio file playback
-- **MS Paint** — Pixel/canvas drawing app with export and direct Guestbook doodle submission
+- **MS Paint** — Pixel/canvas drawing app with export and direct Guestbook doodle submission. Posted drawings preserve the original PNG and canvas resolution (up to 1600 × 1200), without automatic downscaling. The server accepts PNGs up to 8 MiB and request bodies up to 12 MiB.
 - **Display Properties** — A curated wallpaper selection (Higurashi by default, XP classics, Little Busters, Code Geass, Umineko, Subahibi, and Saber) and Blue (Luna), Olive Green, and Silver themes
 - **Desktop Shortcuts** — Links to `starsbit.moe`, `zukan.starsbit.moe`, and `higurashi.moe` (upcoming When They Cry reading/watching order guide)
 

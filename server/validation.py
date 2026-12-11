@@ -35,8 +35,8 @@ ALLOWED_MOODS = (
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _DATA_URL_PREFIX = "data:image/png;base64,"
-_MAX_DWG_WIDTH = 480
-_MAX_DWG_HEIGHT = 320
+_MAX_DWG_WIDTH = 1600
+_MAX_DWG_HEIGHT = 1200
 
 
 class ValidationError(ValueError):
@@ -101,7 +101,7 @@ def _strip_control_chars(value: str, *, allow_newline: bool = False) -> str:
     return "".join(kept)
 
 
-def validate_png_data_url(url: str, max_png_bytes: int = 131072) -> str:
+def validate_png_data_url(url: str, max_png_bytes: int = 8 * 1024 * 1024) -> str:
     """Validate a base64 PNG data URL and return a canonical re-encoded data URL."""
     if not isinstance(url, str) or not url.startswith(_DATA_URL_PREFIX):
         raise ValidationError("Drawing must be a base64 PNG data URL.")
@@ -131,7 +131,7 @@ def validate_png_data_url(url: str, max_png_bytes: int = 131072) -> str:
 
     width, height = struct.unpack(">II", raw[16:24])
     if not (1 <= width <= _MAX_DWG_WIDTH and 1 <= height <= _MAX_DWG_HEIGHT):
-        raise ValidationError("Drawing dimensions exceed 480x320 limit.")
+        raise ValidationError("Drawing dimensions exceed 1600x1200 limit.")
 
     canonical_b64 = base64.b64encode(raw).decode("ascii")
     return _DATA_URL_PREFIX + canonical_b64
@@ -157,7 +157,7 @@ def _validate_website(raw_website: Any) -> Optional[str]:
 
 
 def validate_guestbook_payload(
-    data: object, max_png_bytes: int = 131072, *, owner_authenticated: bool = False,
+    data: object, max_png_bytes: int = 8 * 1024 * 1024, *, owner_authenticated: bool = False,
 ) -> dict[str, Any]:
     """Validate and normalize an incoming guestbook JSON payload."""
     if not isinstance(data, dict):

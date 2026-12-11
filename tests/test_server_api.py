@@ -14,6 +14,7 @@ import threading
 import unittest
 import urllib.robotparser
 import xml.etree.ElementTree as ET
+import zlib
 from pathlib import Path
 from typing import Any, Optional
 
@@ -49,7 +50,7 @@ class ServerTestHarness:
         admin_token: str = "test-admin-secret",
         rate_limit_cooldown_seconds: int = 10,
         rate_limit_max_posts: int = 5,
-        max_body_bytes: int = 196608,
+        max_body_bytes: int = Config.max_body_bytes,
         request_limit_per_minute: int = 600,
         turnstile_secret_key: str = "",
     ) -> None:
@@ -602,6 +603,29 @@ class TestServerAPI(unittest.TestCase):
         self.assertEqual(after["total"], 3)
         self.assertEqual([e["author"] for e in after["entries"]], ["Doodler", "Bob", "Alice"])
 
+    def test_full_resolution_drawing_preserved(self) -> None:
+        # A valid PNG at Paint's maximum dimensions, larger than both old caps.
+        width, height = 1600, 1200
+
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            return (struct.pack(">I", len(data)) + kind + data
+                    + struct.pack(">I", zlib.crc32(kind + data)))
+
+        pixels = b"".join(b"\x00" + os.urandom(width * 4) for _ in range(height))
+        png = (b"\x89PNG\r\n\x1a\n"
+               + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+        self.assertGreater(len(png), 131072)
+        png_url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        status, _, response = self.harness.post_json(
+            "/api/guestbook", {"author": "Artist", "drawing_data_url": png_url},
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(response["entry"]["drawing_data_url"], png_url)
+        status, _, raw = self.harness.request("GET", "/api/guestbook")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["entries"][0]["drawing_data_url"], png_url)
+
     def test_validation_rejections_and_size_limits(self) -> None:
         cases: list[tuple[str, dict[str, Any]]] = [
             ("hide country must be boolean", {"author": "Ada", "message": "hi", "hide_country": "false"}),
@@ -624,7 +648,7 @@ class TestServerAPI(unittest.TestCase):
                 "oversized png dimensions",
                 {
                     "author": "Ada",
-                    "drawing_data_url": _make_png_data_url(481, 320),
+                    "drawing_data_url": _make_png_data_url(1601, 1200),
                 },
             ),
         ]
@@ -632,6 +656,10 @@ class TestServerAPI(unittest.TestCase):
         for label, payload in cases:
             status, _, body = self.harness.post_json("/api/guestbook", payload)
             self.assertEqual(status, 400, msg=f"Expected 400 for {label}, got {status}: {body}")
+
+        # Exercise the request cap with a small configured limit.
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir, max_body_bytes=196608)
 
         # Bad content-type
         bad_ct_status, _, _ = self.harness.request(
