@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCicadaLoop, createDesktopHaunting, higurashiClock, isWatanagashi } from '../site/js/watanagashi.js';
+import { createCicadaLoop, createDesktopHaunting, createCorruptionReveal, HIGURASHI_FADE_MS, higurashiClock } from '../site/js/watanagashi.js';
 
 class AudioStub extends EventTarget {
   plays = 0;
@@ -91,15 +91,6 @@ test('a rejected play attempt cannot restart audio after the effect has stopped'
 });
 
 
-test('automatic Watanagashi season includes June 1–30 only in local time', () => {
-  assert.equal(isWatanagashi(new Date(2026, 4, 31, 23, 59, 59)), false);
-  assert.equal(isWatanagashi(new Date(2026, 5, 1)), true);
-  assert.equal(isWatanagashi(new Date(2026, 5, 30, 23, 59, 59)), true);
-  assert.equal(isWatanagashi(new Date(2026, 6, 1)), false);
-  assert.equal(isWatanagashi(new Date(2026, 11, 11)), false);
-});
-
-
 test('clock disturbances display June 1983 without changing the real date', () => {
   const real = new Date(2026, 11, 11, 14, 37);
   const normal = higurashiClock(real);
@@ -170,4 +161,55 @@ test('stopping or hiding during a disturbance immediately clears it and cancels 
   assert.equal(classes.has('higurashi-disturbance'), false);
   assert.equal(timers.size, 1);
   haunting.setEnabled(false);
+});
+
+
+function revealSetup() {
+  const timers = new Map();
+  const states = [];
+  let id = 0;
+  const reveal = createCorruptionReveal({ setEnabled: value => states.push(value) }, {
+    setTimer(fn, delay) { timers.set(++id, { fn, delay }); return id; },
+    clearTimer(key) { timers.delete(key); },
+  });
+  return { reveal, timers, states };
+}
+
+test('text appears only after the fade and remains enabled until explicitly stopped', () => {
+  const { reveal, timers, states } = revealSetup();
+  reveal.start();
+  reveal.start();
+  assert.deepEqual(states, []);
+  assert.equal(timers.size, 1);
+  const timer = [...timers.values()][0];
+  assert.equal(timer.delay, HIGURASHI_FADE_MS);
+  timer.fn();
+  assert.deepEqual(states, [true]);
+  assert.equal(timers.size, 0, 'there is no timer to turn the text back off');
+  reveal.start();
+  assert.deepEqual(states, [true]);
+  reveal.stop();
+  assert.deepEqual(states, [true, false]);
+});
+
+test('Escape before the fade cancels the pending text reveal, and the next trigger starts fresh', () => {
+  const { reveal, timers, states } = revealSetup();
+  reveal.start();
+  const stale = [...timers.values()][0].fn;
+  reveal.stop();
+  assert.equal(timers.size, 0);
+  stale();
+  assert.deepEqual(states, [false]);
+  reveal.start();
+  assert.equal(timers.size, 1);
+  assert.deepEqual(states, [false]);
+  reveal.stop();
+});
+
+test('reduced motion reveals text immediately because the wallpaper transition is instantaneous', () => {
+  const { reveal, timers, states } = revealSetup();
+  reveal.start({ immediate: true });
+  assert.deepEqual(states, [true]);
+  assert.equal(timers.size, 0);
+  reveal.stop();
 });

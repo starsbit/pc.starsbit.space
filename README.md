@@ -67,26 +67,25 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 
 ## Desktop Easter Eggs
 
-During June 1–30 in the visitor’s local calendar, after a random two to four
-minutes on the site, the wallpaper slowly fades to Rena and a red wash creeps
-over the whole screen over two minutes. Outside June, it only starts manually.
-There is no text popup. While the effect is active, faint CRT lines creep in,
-window title bars darken, and the Start label gains a red shadow. With 7–16-second
-quiet gaps, 4.2–6.4-second disturbances slip the clock to 1983 (with a June 19, 1983 date
-tooltip), floods window content and desktop labels with repeated “嘘だ!”,
-ghosts titles, slightly misaligns icons, and drags a dark tracking band down the
-screen. Giant, faint repetitions bleed across the desktop like a damaged tape.
-These are temporary display layers: original text, drafts, controls, and saved
-content are preserved, including windows opened during a disturbance.
-Escape immediately restores the real clock and all desktop decorations, along
-with clearing the wallpaper effect and audio. Reduced motion keeps the static
-atmosphere and clock slips without icon movement or a moving tracking band.
-Cicadas play quietly for the length of
-`site/assets/sounds/higurashi.mp3`, then fall silent for a random 60–150 seconds
-before repeating. Audio respects the tray mute setting and pauses in hidden tabs;
-if autoplay is blocked, the next click or keypress retries it. Reduced motion
-skips the fade. Run `oyashiro` (or `oyash`) to begin the effect on any date; Escape clears
-it for the rest of the visit, restores the selected wallpaper, and stops the audio.
+The Higurashi effect is **manual-only**, through Start → Run → `oyashiro`
+(or `oyash`). There is no automatic trigger, including in June. The wallpaper
+fades to Rena and a red wash creeps over the screen over two minutes. Only when
+that transition finishes does repeated “嘘だ!” flood the window content and
+desktop labels. The corrupted text then stays in place until Escape or leaving
+the page, including across windows opened later and background-tab changes.
+Original text, drafts, controls, and saved content remain intact underneath.
+
+CRT disturbances continue with 7–16-second quiet gaps and 4.2–6.4-second waves:
+the clock slips to 1983 (with a June 19, 1983 tooltip), titles ghost, icons shift,
+and a dark tracking band crosses the screen. Escape restores the real clock,
+original content, selected wallpaper, and desktop decorations and stops audio.
+Reduced motion skips the transition and moving effects; text appears immediately
+once the instantaneous wallpaper change has completed.
+
+Cicadas play quietly for the length of `site/assets/sounds/higurashi.mp3`, then
+fall silent for a random 60–150 seconds before repeating. Audio respects the tray
+mute setting and pauses in hidden tabs; a click or keypress retries blocked
+autoplay.
 
 Windows Update checks after a random two to five minutes, with at most one
 notification per browser per day. Choose “Important updates are available” for a

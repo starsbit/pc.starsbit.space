@@ -2,8 +2,40 @@
 import { emit, getPrefs, on } from './store.js';
 import { createContentCorruption } from './higurashi-corruption.js';
 
-export function isWatanagashi(date = new Date()) {
-  return date.getMonth() === 5;
+// Matches the two-minute wallpaper/red-wash transition in xp-desktop.css.
+export const HIGURASHI_FADE_MS = 120000;
+
+export function createCorruptionReveal(corruption, {
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+} = {}) {
+  let started = false;
+  let revealed = false;
+  let timer = null;
+
+  function finish() {
+    if (!started || revealed) return;
+    clearTimer(timer);
+    timer = null;
+    revealed = true;
+    corruption.setEnabled(true);
+  }
+
+  return {
+    start({ immediate = false } = {}) {
+      if (started) return;
+      started = true;
+      if (immediate) finish();
+      else timer = setTimer(finish, HIGURASHI_FADE_MS);
+    },
+    stop() {
+      clearTimer(timer);
+      timer = null;
+      started = false;
+      revealed = false;
+      corruption.setEnabled(false);
+    },
+  };
 }
 
 // A display-only date: the real clock, app state, and saved preferences stay intact.
@@ -130,42 +162,34 @@ export function initHigurashi() {
   audio.preload = 'none';
   const cicadas = createCicadaLoop(audio);
   const corruption = createContentCorruption();
-  const haunting = createDesktopHaunting(document.documentElement, () => {
-    corruption.setEnabled(document.documentElement.classList.contains('higurashi-disturbance'));
-    emit('higurashi-change');
-  });
+  const reveal = createCorruptionReveal(corruption);
+  const haunting = createDesktopHaunting(document.documentElement, () => emit('higurashi-change'));
   let active = false;
-  let due = false;
-  let manual = false;
+  let requested = false;
 
   function syncEffects() {
     haunting.setEnabled(active && !document.hidden);
     cicadas.setEnabled(active && !document.hidden && getPrefs().soundEnabled !== false);
   }
-  function start(manually = true) {
-    clearTimeout(onset);
-    if (!manually && !isWatanagashi()) {
-      due = false;
-      return;
-    }
-    manual = manually;
-    due = true;
+  function start() {
+    requested = true;
     if (active || document.hidden) return;
     active = true;
     desktop?.classList.add('higurashi-active');
     tint.classList.add('higurashi-active');
+    reveal.start({ immediate: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
     syncEffects();
   }
   function stop() {
-    clearTimeout(onset);
-    due = false;
+    requested = false;
     active = false;
+    reveal.stop();
     desktop?.classList.remove('higurashi-active');
     tint.classList.remove('higurashi-active');
     syncEffects();
   }
   function visibilityChanged() {
-    if (due && !active && !document.hidden) start(manual);
+    if (requested && !active && !document.hidden) start();
     syncEffects();
   }
   function keydown(event) {
@@ -174,9 +198,6 @@ export function initHigurashi() {
   }
   const retryAudio = () => cicadas.retry();
   const unsubscribe = on('sound-change', syncEffects);
-  const onset = isWatanagashi()
-    ? setTimeout(() => start(false), 120000 + Math.random() * 120000)
-    : null;
   document.addEventListener('visibilitychange', visibilityChanged);
   window.addEventListener('pointerdown', retryAudio);
   window.addEventListener('keydown', keydown);
