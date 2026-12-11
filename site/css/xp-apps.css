@@ -2277,7 +2277,7 @@ button.dp-wp-item.selected:active:not(:disabled) {
   cursor: default;
 }
 
-/* Retro footer: odometer hit counter + 88x31 badges (js/hit-counter.js) */
+/* Retro footer: odometer hit counter + 88x31 badges (js/retro-footer.js) */
 .retro-footer {
   border-top: 3px double #2b5cb8;
   background: #f4f7fc;

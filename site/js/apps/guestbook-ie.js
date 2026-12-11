@@ -4,7 +4,7 @@ import { on } from '../store.js';
 import { createFavoriteControl } from '../favorites.js';
 import { createPostSortControl } from '../post-sort.js';
 import { turnstileToken, TurnstileError } from '../turnstile.js';
-import { createRetroFooter } from '../hit-counter.js';
+import { createRetroFooter } from '../retro-footer.js';
 import { playBalloon, playClick, playError } from '../sound.js';
 
 const PAGE_SIZE = 10;

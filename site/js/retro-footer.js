@@ -1,4 +1,5 @@
 // Old-school odometer hit counter (from the shared /api/visits total) and a row of 88x31 badges.
+// Named retro-footer.js, not hit-counter.js: EasyPrivacy (uBlock Origin) blocks any URL containing "/hit-counter.", which broke the whole module graph in Firefox.
 import { recordPageVisit } from './visits.js';
 
 const DIGITS = 7;
