@@ -2048,7 +2048,7 @@ button.bardle-gadget-play {
   opacity: .7;
   transition-duration: 120s;
 }
-/* Slow CRT wear, with short disturbances separated by long calm intervals. */
+/* Uneven CRT interference, with quiet gaps between corruption waves. */
 .higurashi-tint::after {
   content: '';
   position: absolute;
@@ -2090,13 +2090,87 @@ button.bardle-gadget-play {
   position: absolute;
   inset: 0 0 auto;
   height: 22%;
-  background: linear-gradient(transparent, #00000028, transparent);
-  animation: higurashi-tracking 4.4s linear both;
+  background: linear-gradient(transparent, #00000070 35%, #000000a0 60%, transparent);
+  animation: higurashi-tracking 6.4s linear both;
 }
 @keyframes higurashi-tracking {
   from { transform: translateY(-100%); }
   to { transform: translateY(500%); }
 }
+/* Broadcast corruption: visual duplicates leave every app's real content intact. */
+.higurashi-corruption {
+  position: absolute;
+  inset: 28px 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  overflow: hidden;
+  padding: 8px 0;
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(175deg, #090605f5, #310000e8 55%, #080605f5);
+  color: #e2d9c7;
+  font-family: 'MS Gothic', 'Yu Gothic', monospace;
+  font-size: 15px;
+  line-height: 1.15;
+  text-shadow: -2px 0 #a00000, 2px 0 #42302a;
+}
+.higurashi-corruption > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.higurashi-corruption > span:nth-child(4n + 1) {
+  font-size: 32px;
+  font-weight: bold;
+  color: #d3bca5;
+  transform: translateX(-19px) skewX(-4deg);
+  letter-spacing: -3px;
+}
+.higurashi-corruption > span:nth-child(4n + 2) {
+  color: #9c2015;
+  transform: translateX(-43px);
+  letter-spacing: 5px;
+}
+.higurashi-corruption > span:nth-child(4n) {
+  font-size: 22px;
+  text-shadow: 4px 1px #930000;
+  transform: scaleX(1.12);
+  transform-origin: left;
+}
+.higurashi-label-host { position: relative; }
+.higurashi-corrupted-label {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #e2d9c7;
+  background: #210000;
+  font-family: 'MS Gothic', 'Yu Gothic', monospace;
+  text-shadow: -1px 0 #a00000, 2px 0 #000;
+  pointer-events: none;
+  user-select: none;
+}
+.higurashi-interference {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: #d8cbb1;
+  opacity: .16;
+  font: bold clamp(42px, 8vw, 110px)/1 'MS Gothic', 'Yu Gothic', monospace;
+  letter-spacing: -7px;
+  text-shadow: -5px 0 #a00000, 4px 2px #000;
+}
+.higurashi-interference > span { white-space: nowrap; }
+.higurashi-interference > span:nth-child(2) { transform: translateX(-15vw) skewX(-6deg); }
+.higurashi-disturbance .xp-titlebar-text,
+.higurashi-disturbance .desktop-icon-label,
+.higurashi-disturbance .taskbar-btn-label { isolation: isolate; }
 .egg-update { padding: 16px; height: 100%; overflow: auto; }
 .egg-update h2 { color: #17438b; font-size: 19px; }
 .egg-update-changelog { padding-left: 20px; max-height: 180px; overflow: auto; background: white; }

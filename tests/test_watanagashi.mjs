@@ -146,9 +146,9 @@ test('haunting starts quietly, settles between disturbances, and never stacks ti
   haunting.setEnabled(true);
   assert.equal(timers.size, 1);
   assert.equal(classes.has('higurashi-disturbance'), false);
-  assert.equal(advance(), 25000);
+  assert.equal(advance(), 7000);
   assert.equal(classes.has('higurashi-disturbance'), true);
-  assert.equal(advance(), 2600);
+  assert.equal(advance(), 4200);
   assert.equal(classes.has('higurashi-disturbance'), false);
   assert.equal(timers.size, 1);
   haunting.setEnabled(false);

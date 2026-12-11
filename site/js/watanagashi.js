@@ -1,5 +1,6 @@
 // A quiet visit to Hinamizawa, with time to hear the silence between cicadas.
 import { emit, getPrefs, on } from './store.js';
+import { createContentCorruption } from './higurashi-corruption.js';
 
 export function isWatanagashi(date = new Date()) {
   return date.getMonth() === 5;
@@ -35,8 +36,8 @@ export function createDesktopHaunting(surface, changed, {
         surface.classList.remove('higurashi-disturbance');
         changed();
         if (enabled) schedule();
-      }, 2600 + random() * 1800);
-    }, 25000 + random() * 40000);
+      }, 4200 + random() * 2200);
+    }, 7000 + random() * 9000);
   }
 
   return {
@@ -128,7 +129,11 @@ export function initHigurashi() {
   const audio = new Audio('assets/sounds/higurashi.mp3');
   audio.preload = 'none';
   const cicadas = createCicadaLoop(audio);
-  const haunting = createDesktopHaunting(document.documentElement, () => emit('higurashi-change'));
+  const corruption = createContentCorruption();
+  const haunting = createDesktopHaunting(document.documentElement, () => {
+    corruption.setEnabled(document.documentElement.classList.contains('higurashi-disturbance'));
+    emit('higurashi-change');
+  });
   let active = false;
   let due = false;
   let manual = false;
@@ -184,6 +189,7 @@ export function initHigurashi() {
     destroy() {
       stop();
       cicadas.destroy();
+      corruption.destroy();
       unsubscribe();
       tint.remove();
       document.removeEventListener('visibilitychange', visibilityChanged);

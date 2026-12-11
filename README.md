@@ -71,9 +71,13 @@ During June 1–30 in the visitor’s local calendar, after a random two to four
 minutes on the site, the wallpaper slowly fades to Rena and a red wash creeps
 over the whole screen over two minutes. Outside June, it only starts manually.
 There is no text popup. While the effect is active, faint CRT lines creep in,
-window title bars darken, and the Start label gains a red shadow. Every 25–65
-seconds, a short disturbance slips the clock to 1983 (with a June 19, 1983 date
-tooltip), ghosts window titles and icon labels, and slightly misaligns icons.
+window title bars darken, and the Start label gains a red shadow. With 7–16-second
+quiet gaps, 4.2–6.4-second disturbances slip the clock to 1983 (with a June 19, 1983 date
+tooltip), floods window content and desktop labels with repeated “嘘だ!”,
+ghosts titles, slightly misaligns icons, and drags a dark tracking band down the
+screen. Giant, faint repetitions bleed across the desktop like a damaged tape.
+These are temporary display layers: original text, drafts, controls, and saved
+content are preserved, including windows opened during a disturbance.
 Escape immediately restores the real clock and all desktop decorations, along
 with clearing the wallpaper effect and audio. Reduced motion keeps the static
 atmosphere and clock slips without icon movement or a moving tracking band.
