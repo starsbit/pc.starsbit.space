@@ -2048,6 +2048,55 @@ button.bardle-gadget-play {
   opacity: .7;
   transition-duration: 120s;
 }
+/* Slow CRT wear, with short disturbances separated by long calm intervals. */
+.higurashi-tint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 4px);
+  opacity: 0;
+  transition: opacity 2s linear;
+}
+.higurashi-tint.higurashi-active::after {
+  opacity: .13;
+  transition-duration: 90s;
+}
+.higurashi-haunted .xp-titlebar {
+  box-shadow: inset 0 1px 0 #ffffff35, inset 0 -12px 20px -10px #310000;
+  transition: box-shadow 90s linear;
+}
+.higurashi-haunted .start-label {
+  text-shadow: -1px 0 #380000, 1px 1px 2px #a00000;
+}
+.higurashi-disturbance .xp-titlebar-text,
+.higurashi-disturbance .desktop-icon-label,
+.higurashi-disturbance .taskbar-btn-label {
+  text-shadow: -2px 0 #bb0000, 2px 0 #120000, 0 1px 1px #000;
+}
+.higurashi-disturbance .desktop-icon:nth-child(3n) .desktop-icon-img {
+  transform: translate(1px, -1px);
+  filter: saturate(.35) drop-shadow(-2px 1px 0 #900000);
+}
+.higurashi-disturbance .desktop-icon:nth-child(3n + 1) .desktop-icon-img {
+  transform: translate(-1px, 1px);
+  filter: saturate(.55) drop-shadow(2px -1px 0 #900000);
+}
+.higurashi-disturbance .tray-clock {
+  color: #ffe4dc;
+  text-shadow: -1px 0 #900000, 1px 0 #000;
+}
+.higurashi-disturbance .higurashi-tint::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 22%;
+  background: linear-gradient(transparent, #00000028, transparent);
+  animation: higurashi-tracking 4.4s linear both;
+}
+@keyframes higurashi-tracking {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(500%); }
+}
 .egg-update { padding: 16px; height: 100%; overflow: auto; }
 .egg-update h2 { color: #17438b; font-size: 19px; }
 .egg-update-changelog { padding-left: 20px; max-height: 180px; overflow: auto; background: white; }
@@ -2069,5 +2118,9 @@ button.bardle-gadget-play {
 .egg-update-balloon button { border: 0; background: transparent; color: #111; cursor: pointer; }
 .egg-update-balloon button:first-child { font-weight: bold; }
 @media (prefers-reduced-motion: reduce) {
-  .xp-desktop::before, .higurashi-tint { transition: none; }
+  .xp-desktop::before, .higurashi-tint, .higurashi-tint::after,
+  .higurashi-haunted .xp-titlebar { transition: none; }
+  .higurashi-disturbance .higurashi-tint::before { animation: none; }
+  .higurashi-disturbance .desktop-icon:nth-child(3n) .desktop-icon-img,
+  .higurashi-disturbance .desktop-icon:nth-child(3n + 1) .desktop-icon-img { transform: none; }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCicadaLoop, isWatanagashi } from '../site/js/watanagashi.js';
+import { createCicadaLoop, createDesktopHaunting, higurashiClock, isWatanagashi } from '../site/js/watanagashi.js';
 
 class AudioStub extends EventTarget {
   plays = 0;
@@ -97,4 +97,77 @@ test('automatic Watanagashi season includes June 1–30 only in local time', () 
   assert.equal(isWatanagashi(new Date(2026, 5, 30, 23, 59, 59)), true);
   assert.equal(isWatanagashi(new Date(2026, 6, 1)), false);
   assert.equal(isWatanagashi(new Date(2026, 11, 11)), false);
+});
+
+
+test('clock disturbances display June 1983 without changing the real date', () => {
+  const real = new Date(2026, 11, 11, 14, 37);
+  const normal = higurashiClock(real);
+  const disturbed = higurashiClock(real, true);
+  assert.equal(disturbed.text, '1983');
+  assert.equal(disturbed.date.getFullYear(), 1983);
+  assert.equal(disturbed.date.getMonth(), 5);
+  assert.equal(disturbed.date.getDate(), 19);
+  assert.equal(disturbed.date.getHours(), 14);
+  assert.equal(normal.date.getTime(), real.getTime());
+  assert.equal(real.getFullYear(), 2026);
+  assert.equal(real.getMonth(), 11);
+  assert.equal(higurashiClock(real).text, normal.text);
+});
+
+function hauntingSetup() {
+  const classes = new Set();
+  const surface = { classList: {
+    add: value => classes.add(value),
+    remove: value => classes.delete(value),
+    toggle(value, enabled) { if (enabled) classes.add(value); else classes.delete(value); },
+  } };
+  const timers = new Map();
+  let id = 0;
+  let changes = 0;
+  const haunting = createDesktopHaunting(surface, () => changes++, {
+    random: () => 0,
+    setTimer(fn, delay) { timers.set(++id, { fn, delay }); return id; },
+    clearTimer(key) { timers.delete(key); },
+  });
+  function advance() {
+    const [key, timer] = [...timers][0];
+    timers.delete(key);
+    timer.fn();
+    return timer.delay;
+  }
+  return { haunting, classes, timers, advance, changes: () => changes };
+}
+
+test('haunting starts quietly, settles between disturbances, and never stacks timers', () => {
+  const { haunting, classes, timers, advance } = hauntingSetup();
+  assert.equal(timers.size, 0);
+  haunting.setEnabled(true);
+  haunting.setEnabled(true);
+  assert.equal(timers.size, 1);
+  assert.equal(classes.has('higurashi-disturbance'), false);
+  assert.equal(advance(), 25000);
+  assert.equal(classes.has('higurashi-disturbance'), true);
+  assert.equal(advance(), 2600);
+  assert.equal(classes.has('higurashi-disturbance'), false);
+  assert.equal(timers.size, 1);
+  haunting.setEnabled(false);
+  assert.equal(timers.size, 0);
+  assert.equal(classes.size, 0);
+});
+
+test('stopping or hiding during a disturbance immediately clears it and cancels all timers', () => {
+  const { haunting, classes, timers, advance, changes } = hauntingSetup();
+  haunting.setEnabled(true);
+  advance();
+  assert.equal(classes.has('higurashi-disturbance'), true);
+  const before = changes();
+  haunting.setEnabled(false);
+  assert.equal(classes.size, 0);
+  assert.equal(timers.size, 0);
+  assert.equal(changes(), before + 1, 'clock can update immediately on cleanup');
+  haunting.setEnabled(true);
+  assert.equal(classes.has('higurashi-disturbance'), false);
+  assert.equal(timers.size, 1);
+  haunting.setEnabled(false);
 });

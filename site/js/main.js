@@ -1,6 +1,7 @@
 // Bootloader for the Windows XP Personal Desktop Portfolio (starsbit.moe).
 import { createAvatarElement } from './avatars.js';
 import { initDesktop } from './desktop.js';
+import { higurashiClock } from './watanagashi.js';
 import { initEasterEggs } from './easter-eggs.js';
 import {
   playClick,
@@ -156,8 +157,10 @@ function boot() {
   const clockEl = document.getElementById('tray-clock');
   function updateClock() {
     if (!clockEl) return;
-    const now = new Date();
-    clockEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const { date: now, text } = higurashiClock(
+      new Date(), document.documentElement.classList.contains('higurashi-disturbance'),
+    );
+    clockEl.textContent = text;
     clockEl.title = now.toLocaleDateString([], {
       weekday: 'long',
       year: 'numeric',
@@ -167,6 +170,7 @@ function boot() {
   }
   updateClock();
   setInterval(updateClock, 1000);
+  on('higurashi-change', updateClock);
 
   // Clippy tips are available from the Help shortcuts.
 
