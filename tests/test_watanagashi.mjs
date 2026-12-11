@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCicadaLoop, createDesktopHaunting, createCorruptionReveal, HIGURASHI_FADE_MS, higurashiClock } from '../site/js/watanagashi.js';
+import { createCicadaLoop, createDesktopHaunting, higurashiClock } from '../site/js/watanagashi.js';
+import { createHigurashiSequence, HIGURASHI_FADE_MS, HIGURASHI_FULL_MS } from '../site/js/higurashi-sequence.js';
 
 class AudioStub extends EventTarget {
   plays = 0;
@@ -164,52 +165,77 @@ test('stopping or hiding during a disturbance immediately clears it and cancels 
 });
 
 
-function revealSetup() {
+function sequenceSetup() {
   const timers = new Map();
-  const states = [];
+  const phases = [];
   let id = 0;
-  const reveal = createCorruptionReveal({ setEnabled: value => states.push(value) }, {
+  const sequence = createHigurashiSequence(phase => phases.push(phase), {
     setTimer(fn, delay) { timers.set(++id, { fn, delay }); return id; },
     clearTimer(key) { timers.delete(key); },
   });
-  return { reveal, timers, states };
+  function advance() {
+    const [key, timer] = [...timers][0];
+    timers.delete(key);
+    timer.fn();
+    return timer.delay;
+  }
+  return { sequence, timers, phases, advance };
 }
 
-test('text appears only after the fade and remains enabled until explicitly stopped', () => {
-  const { reveal, timers, states } = revealSetup();
-  reveal.start();
-  reveal.start();
-  assert.deepEqual(states, []);
-  assert.equal(timers.size, 1);
-  const timer = [...timers.values()][0];
-  assert.equal(timer.delay, HIGURASHI_FADE_MS);
-  timer.fn();
-  assert.deepEqual(states, [true]);
-  assert.equal(timers.size, 0, 'there is no timer to turn the text back off');
-  reveal.start();
-  assert.deepEqual(states, [true]);
-  reveal.stop();
-  assert.deepEqual(states, [true, false]);
+test('manual sequence reaches full corruption in 60 seconds and recovery exactly 30 seconds later', () => {
+  const { sequence, timers, phases, advance } = sequenceSetup();
+  assert.equal(sequence.phase, 'idle');
+  assert.equal(timers.size, 0, 'there is no automatic trigger');
+  sequence.start();
+  sequence.start();
+  assert.equal(timers.size, 1, 'repeated commands cannot overlap sequences');
+  assert.deepEqual(phases, ['fading']);
+  assert.equal(advance(), HIGURASHI_FADE_MS);
+  assert.equal(HIGURASHI_FADE_MS, 60000);
+  assert.equal(sequence.phase, 'haunted');
+  assert.equal(advance(), HIGURASHI_FULL_MS);
+  assert.equal(HIGURASHI_FULL_MS, 30000);
+  assert.equal(sequence.phase, 'blackout');
+  assert.equal(advance(), 2400);
+  assert.equal(sequence.phase, 'restored');
+  assert.equal(advance(), 6000);
+  assert.equal(sequence.phase, 'echo');
+  assert.equal(advance(), 1800);
+  assert.equal(sequence.phase, 'idle');
+  assert.equal(timers.size, 0, 'nothing is lurking on another timer after the final hint');
+  assert.deepEqual(phases, ['fading', 'haunted', 'blackout', 'restored', 'echo', 'idle']);
 });
 
-test('Escape before the fade cancels the pending text reveal, and the next trigger starts fresh', () => {
-  const { reveal, timers, states } = revealSetup();
-  reveal.start();
-  const stale = [...timers.values()][0].fn;
-  reveal.stop();
-  assert.equal(timers.size, 0);
-  stale();
-  assert.deepEqual(states, [false]);
-  reveal.start();
-  assert.equal(timers.size, 1);
-  assert.deepEqual(states, [false]);
-  reveal.stop();
+test('Escape cancels every stage and a stale callback cannot advance a new run', () => {
+  for (let stage = 0; stage < 5; stage++) {
+    const { sequence, timers, advance } = sequenceSetup();
+    sequence.start();
+    for (let step = 0; step < stage; step++) advance();
+    const stale = [...timers.values()][0].fn;
+    sequence.stop();
+    assert.equal(sequence.phase, 'idle');
+    assert.equal(timers.size, 0);
+    sequence.start();
+    stale();
+    assert.equal(sequence.phase, 'fading');
+    assert.equal(timers.size, 1);
+    sequence.stop();
+  }
 });
 
-test('reduced motion reveals text immediately because the wallpaper transition is instantaneous', () => {
-  const { reveal, timers, states } = revealSetup();
-  reveal.start({ immediate: true });
-  assert.deepEqual(states, [true]);
+test('Return to desktop dismisses recovery early and still ends the final hint', () => {
+  const { sequence, timers, advance } = sequenceSetup();
+  sequence.start({ immediate: true });
+  assert.equal(sequence.phase, 'haunted', 'reduced motion skips the visual transition');
+  advance();
+  advance();
+  assert.equal(sequence.phase, 'restored');
+  const staleRecovery = [...timers.values()][0].fn;
+  sequence.returnToDesktop();
+  assert.equal(sequence.phase, 'echo');
+  staleRecovery();
+  assert.equal(sequence.phase, 'echo');
+  assert.equal(advance(), 1800);
+  assert.equal(sequence.phase, 'idle');
   assert.equal(timers.size, 0);
-  reveal.stop();
 });

@@ -158,7 +158,8 @@ function boot() {
   function updateClock() {
     if (!clockEl) return;
     const { date: now, text } = higurashiClock(
-      new Date(), document.documentElement.classList.contains('higurashi-disturbance'),
+      new Date(), document.documentElement.classList.contains('higurashi-disturbance') ||
+        document.documentElement.classList.contains('higurashi-echo'),
     );
     clockEl.textContent = text;
     clockEl.title = now.toLocaleDateString([], {

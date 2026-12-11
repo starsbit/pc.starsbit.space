@@ -68,24 +68,32 @@ docker build -t starsbit-moe . && docker run -p 8080:8080 starsbit-moe
 ## Desktop Easter Eggs
 
 The Higurashi effect is **manual-only**, through Start → Run → `oyashiro`
-(or `oyash`). There is no automatic trigger, including in June. The wallpaper
-fades to Rena and a red wash creeps over the screen over two minutes. Only when
-that transition finishes does repeated “嘘だ!” flood the window content and
-desktop labels. The corrupted text then stays in place until Escape or leaving
-the page, including across windows opened later and background-tab changes.
-Original text, drafts, controls, and saved content remain intact underneath.
+(or `oyash`). There is no automatic trigger, including in June. Over 60 seconds,
+the wallpaper fades to Rena and a red wash creeps over the screen. Once fully
+transformed, repeated “嘘だ!” floods window content and desktop labels and stays
+in place. CRT, icon, and 1983 clock disturbances loop during this fully haunted
+phase, with 7–16-second quiet gaps between 4.2–6.4-second waves.
 
-CRT disturbances continue with 7–16-second quiet gaps and 4.2–6.4-second waves:
-the clock slips to 1983 (with a June 19, 1983 tooltip), titles ghost, icons shift,
-and a dark tracking band crosses the screen. Escape restores the real clock,
-original content, selected wallpaper, and desktop decorations and stops audio.
-Reduced motion skips the transition and moving effects; text appears immediately
-once the instantaneous wallpaper change has completed.
+Exactly 30 seconds after the transformation finishes, the cicadas cut out and
+the screen goes black. After 2.4 seconds, an XP System Restore scene reports a
+successful restoration to **June 19, 1983**: “No further incidents are expected.”
+It returns to the intact desktop after six seconds or the Return to desktop
+button. One last 1.8-second clock slip and quiet cicada hint follow, then the
+effect is completely over: no more timers, corruption, or surprise retriggers.
+A new run requires another manual command. The recovery is entirely in-page;
+it never reloads the site, reboots anything, or changes actual application data.
+
+Escape cancels **every stage**, including recovery and the final hint, restoring
+the real clock, selected wallpaper, original content, and normal decorations.
+Drafts, controls, saved content, and windows opened during the effect remain
+intact. Reduced motion skips the initial transition and moving CRT effects,
+while retaining the 30-second haunted phase and finite recovery sequence.
 
 Cicadas play quietly for the length of `site/assets/sounds/higurashi.mp3`, then
-fall silent for a random 60–150 seconds before repeating. Audio respects the tray
-mute setting and pauses in hidden tabs; a click or keypress retries blocked
-autoplay.
+fall silent for a random 60–150 seconds before repeating while the effect lasts.
+Audio respects the tray mute setting and pauses in hidden tabs; a click or
+keypress retries blocked autoplay. The concluding cicada is quieter and stops
+with the final hint.
 
 Windows Update checks after a random two to five minutes, with at most one
 notification per browser per day. Choose “Important updates are available” for a

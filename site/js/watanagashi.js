@@ -1,42 +1,7 @@
 // A quiet visit to Hinamizawa, with time to hear the silence between cicadas.
 import { emit, getPrefs, on } from './store.js';
 import { createContentCorruption } from './higurashi-corruption.js';
-
-// Matches the two-minute wallpaper/red-wash transition in xp-desktop.css.
-export const HIGURASHI_FADE_MS = 120000;
-
-export function createCorruptionReveal(corruption, {
-  setTimer = setTimeout,
-  clearTimer = clearTimeout,
-} = {}) {
-  let started = false;
-  let revealed = false;
-  let timer = null;
-
-  function finish() {
-    if (!started || revealed) return;
-    clearTimer(timer);
-    timer = null;
-    revealed = true;
-    corruption.setEnabled(true);
-  }
-
-  return {
-    start({ immediate = false } = {}) {
-      if (started) return;
-      started = true;
-      if (immediate) finish();
-      else timer = setTimer(finish, HIGURASHI_FADE_MS);
-    },
-    stop() {
-      clearTimer(timer);
-      timer = null;
-      started = false;
-      revealed = false;
-      corruption.setEnabled(false);
-    },
-  };
-}
+import { createHigurashiSequence, createRecoveryScreen } from './higurashi-sequence.js';
 
 // A display-only date: the real clock, app state, and saved preferences stay intact.
 export function higurashiClock(date, disturbed = false) {
@@ -162,42 +127,51 @@ export function initHigurashi() {
   audio.preload = 'none';
   const cicadas = createCicadaLoop(audio);
   const corruption = createContentCorruption();
-  const reveal = createCorruptionReveal(corruption);
   const haunting = createDesktopHaunting(document.documentElement, () => emit('higurashi-change'));
-  let active = false;
+  const recovery = createRecoveryScreen({
+    onReturn: () => sequence.returnToDesktop(),
+    onCancel: () => stop(),
+  });
+  const sequence = createHigurashiSequence(renderPhase);
   let requested = false;
 
-  function syncEffects() {
-    haunting.setEnabled(active && !document.hidden);
-    cicadas.setEnabled(active && !document.hidden && getPrefs().soundEnabled !== false);
+  function syncEffects(phase = sequence.phase) {
+    // CRT/icon/clock loops begin only once the wallpaper transition is complete.
+    haunting.setEnabled(phase === 'haunted' && !document.hidden);
+    const audible = ['fading', 'haunted', 'echo'].includes(phase);
+    audio.volume = phase === 'echo' ? 0.08 : 0.25;
+    cicadas.setEnabled(audible && !document.hidden && getPrefs().soundEnabled !== false);
+  }
+  function renderPhase(phase) {
+    const eerie = phase === 'fading' || phase === 'haunted';
+    desktop?.classList.toggle('higurashi-active', eerie);
+    tint.classList.toggle('higurashi-active', eerie);
+    corruption.setEnabled(phase === 'haunted');
+    document.documentElement.classList.toggle('higurashi-echo', phase === 'echo');
+    syncEffects(phase);
+    if (phase === 'blackout' || phase === 'restored') recovery.show(phase === 'restored');
+    else recovery.close();
+    emit('higurashi-change');
   }
   function start() {
-    requested = true;
-    if (active || document.hidden) return;
-    active = true;
-    desktop?.classList.add('higurashi-active');
-    tint.classList.add('higurashi-active');
-    reveal.start({ immediate: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
-    syncEffects();
+    if (document.hidden) { requested = true; return; }
+    requested = false;
+    sequence.start({ immediate: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
   }
   function stop() {
     requested = false;
-    active = false;
-    reveal.stop();
-    desktop?.classList.remove('higurashi-active');
-    tint.classList.remove('higurashi-active');
-    syncEffects();
+    sequence.stop();
   }
   function visibilityChanged() {
-    if (requested && !active && !document.hidden) start();
+    if (requested && !document.hidden) start();
     syncEffects();
   }
   function keydown(event) {
-    if (event.key === 'Escape' && active) stop();
+    if (event.key === 'Escape' && sequence.phase !== 'idle') stop();
     else cicadas.retry();
   }
   const retryAudio = () => cicadas.retry();
-  const unsubscribe = on('sound-change', syncEffects);
+  const unsubscribe = on('sound-change', () => syncEffects());
   document.addEventListener('visibilitychange', visibilityChanged);
   window.addEventListener('pointerdown', retryAudio);
   window.addEventListener('keydown', keydown);
