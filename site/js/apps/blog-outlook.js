@@ -136,7 +136,7 @@ export function createBlogOutlookApp() {
       sbLeft.textContent = 'Loading posts...';
       const sbRight = document.createElement('span');
       sbRight.className = 'xp-statusbar-pane';
-      sbRight.textContent = 'Blog — Local Folders';
+      sbRight.textContent = 'Blog - Local Folders';
       statusbar.append(sbLeft, sbRight);
 
       root.append(menubar, toolbar, main, statusbar);

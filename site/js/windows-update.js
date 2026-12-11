@@ -43,7 +43,7 @@ export function initWindowsUpdate(wm) {
         if (closed) return;
         for (const commit of data.commits) {
           const li = document.createElement('li');
-          li.textContent = `${commit.id.slice(0, 7)} · ${commit.date} — ${commit.subject}`;
+          li.textContent = `${commit.id.slice(0, 7)} · ${commit.date} - ${commit.subject}`;
           list.append(li);
         }
         status.textContent = data.commits.length ? 'Important updates are available.' : 'No updates to display yet.';

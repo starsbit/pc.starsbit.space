@@ -328,7 +328,7 @@ export function createGalleryPicturesApp() {
 
           const caption = document.createElement('div');
           caption.className = 'pic-viewer-caption';
-          caption.textContent = `${selectedIndex + 1} / ${list.length} — ${selectedItem.title}${selectedItem.caption ? `: ${selectedItem.caption}` : ''}`;
+          caption.textContent = `${selectedIndex + 1} / ${list.length} - ${selectedItem.title}${selectedItem.caption ? `: ${selectedItem.caption}` : ''}`;
 
           const bar = document.createElement('div');
           bar.className = 'pic-viewer-bar';
@@ -447,7 +447,7 @@ export function createGalleryPicturesApp() {
           });
           const cap = document.createElement('div');
           cap.className = 'pic-filmstrip-caption';
-          cap.textContent = `${selectedItem.title} — ${selectedItem.caption || ''}`;
+          cap.textContent = `${selectedItem.title} - ${selectedItem.caption || ''}`;
           stage.append(big, cap);
 
           const strip = document.createElement('div');

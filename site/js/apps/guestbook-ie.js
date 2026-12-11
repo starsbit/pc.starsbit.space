@@ -346,7 +346,7 @@ export function createGuestbookIEApp() {
       const attachedMeta = document.createElement('div');
       const attachedTitle = document.createElement('div');
       const attachedStrong = document.createElement('strong');
-      attachedStrong.textContent = 'Drawing attached — it will be posted with your message.';
+      attachedStrong.textContent = 'Drawing attached - it will be posted with your message.';
       attachedTitle.appendChild(attachedStrong);
       const removeAttachedBtn = document.createElement('button');
       removeAttachedBtn.type = 'button';
@@ -454,7 +454,7 @@ export function createGuestbookIEApp() {
         if (!entries.length) {
           const empty = document.createElement('div');
           empty.className = 'gb-status info';
-          empty.textContent = 'No guestbook entries yet — be the first to sign or draw a doodle!';
+          empty.textContent = 'No guestbook entries yet - be the first to sign or draw a doodle!';
           entriesList.appendChild(empty);
         } else {
           for (const entry of entries) {

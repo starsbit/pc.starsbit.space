@@ -43,7 +43,7 @@ export function createMusicWmpApp() {
       topStrip.className = 'wmp-top-strip';
 
       const brandLeft = document.createElement('span');
-      brandLeft.textContent = 'Windows Media Player 9 — Now Playing';
+      brandLeft.textContent = 'Windows Media Player 9 - Now Playing';
 
       const topControls = document.createElement('div');
       topControls.style.display = 'flex';
@@ -109,7 +109,7 @@ export function createMusicWmpApp() {
       trackTitleEl.textContent = 'No Media Loaded';
       const trackArtistEl = document.createElement('div');
       trackArtistEl.className = 'wmp-track-artist';
-      trackArtistEl.textContent = 'starsbit — starsbit.moe';
+      trackArtistEl.textContent = 'starsbit - starsbit.moe';
       nowMeta.append(trackTitleEl, trackArtistEl);
 
       const timeReadout = document.createElement('div');
@@ -419,7 +419,7 @@ export function createMusicWmpApp() {
         setPlaybackStatus('Loading audio…');
         audio.load();
         trackTitleEl.textContent = track.title || 'Untitled Track';
-        trackArtistEl.textContent = [track.artist, track.album].filter(Boolean).join(' — ') || 'Windows Media Player';
+        trackArtistEl.textContent = [track.artist, track.album].filter(Boolean).join(' - ') || 'Windows Media Player';
         ctx.setTitle(`${track.title || 'Track'} - Windows Media Player`, 'Media Player');
         renderPlaylist();
         updateReadout();
