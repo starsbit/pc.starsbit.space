@@ -7,6 +7,7 @@ const INITIAL_ICONS = [
   { id: 'about-txt', label: 'about.txt', icon: 'assets/icons/xp/327(32x32).png', app: 'notepad' },
   { id: 'ie', label: 'Internet Explorer', icon: 'assets/icons/xp/ie-e.png', app: 'guestbook' },
   { id: 'outlook', label: 'Outlook Express', icon: 'assets/icons/xp/mail.png', app: 'blog' },
+  { id: 'drawing-wall', label: 'Drawing Wall', icon: 'assets/icons/xp/289(32x32).png', app: 'drawing-wall' },
   { id: 'pictures', label: 'My Pictures', icon: 'assets/icons/xp/289(32x32).png', app: 'gallery' },
   { id: 'wmp', label: 'Windows Media Player', icon: 'assets/icons/xp/846(32x32).png', app: 'music' },
   { id: 'paint', label: 'Paint', icon: 'assets/icons/xp/680(32x32).png', app: 'paint' },

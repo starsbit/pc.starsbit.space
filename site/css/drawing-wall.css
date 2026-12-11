@@ -1,0 +1,59 @@
+/* Drawing Wall: shared XP window chrome around a bitmap-textured corkboard.
+   Kept deliberately 2003: tiled low-colour bitmaps, two-tone bevels, hard shadows, Tahoma and Comic Sans. */
+.drawing-wall-app { --dw-comic: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; background: var(--xp-surface); color: #111; font: 11px var(--xp-font); outline: none; }
+.drawing-wall-app * { box-sizing: border-box; }
+.drawing-wall-app [hidden] { display: none !important; }
+.drawing-wall-app .dw-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #fff; }
+
+/* Wood frame and cork: real tiled bitmaps with Windows-style raised and sunken bevels. */
+.drawing-wall-app .wall-scroll { flex: 1; min-height: 0; overflow: auto; background: #808080; border: 2px solid; border-color: #808080 #fff #fff #808080; }
+.drawing-wall-app .wood-frame { display: flex; flex-direction: column; min-height: 100%; padding: 9px; background: #7a4f29 url('../assets/drawing-wall/wood.png') repeat; image-rendering: pixelated; border: 2px solid; border-color: #b8834c #3d2510 #3d2510 #b8834c; }
+.drawing-wall-app .cork-board { position: relative; flex: 1 0 auto; padding: 22px 12px 12px; background: #b98d58 url('../assets/drawing-wall/cork.png') repeat; image-rendering: pixelated; border: 2px solid; border-color: #3d2510 #c99a63 #c99a63 #3d2510; }
+.drawing-wall-app .cork-board > * { image-rendering: auto; }
+
+/* Paper notes: flat paper, flat tape, hard shadow. */
+.drawing-wall-app .paper-note { position: relative; width: min(280px, calc(100% - 18px)); margin: 0 auto 12px; padding: 10px 16px; text-align: center; background: #fffbe6; border: 1px solid #d9cfa4; transform: rotate(-2deg); box-shadow: 3px 3px 0 #5a3a1a66; }
+.drawing-wall-app .paper-note::before { content: ''; position: absolute; width: 90px; height: 22px; left: calc(50% - 45px); top: -11px; background: #efe5bfcc; border: 1px solid #d6c993; transform: rotate(4deg); }
+.drawing-wall-app h2 { margin: 6px 0 4px; font: bold 22px var(--dw-comic); color: #1f3f8f; }
+.drawing-wall-app .dw-empty { transform: rotate(1.5deg); margin-top: 18px; }
+.drawing-wall-app .dw-empty p { margin: 6px 0 10px; font: 13px/1.45 var(--dw-comic); color: #333; }
+
+/* Polaroids: flat card, 1px edge, hard offset shadow, pixel pushpin. */
+.drawing-wall-app .drawing-board { position: relative; width: 100%; margin: 10px auto 0; }
+.drawing-wall-app .polaroid { position: absolute; width: 190px; margin: 0; padding: 10px 10px 0; background: #fffef8; border: 1px solid #c8bf9f; box-shadow: 3px 3px 0 #4a2e1466; transform: translate(var(--x), var(--y)) rotate(var(--angle)); transform-origin: 50% 20px; }
+.drawing-wall-app .polaroid:hover, .drawing-wall-app .polaroid:focus-within, .drawing-wall-app .polaroid.selected { z-index: 2; }
+.drawing-wall-app .polaroid::after { content: ''; position: absolute; top: -9px; left: calc(50% - 8px); width: 16px; height: 16px; background: url('../assets/drawing-wall/pins.png') calc(var(--pin, 0) * -16px) 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+.drawing-wall-app .polaroid button { display: block; width: 100%; height: 143px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #a8a490; border-radius: 0; background: #fff; box-shadow: none; cursor: default; overflow: hidden; }
+.drawing-wall-app .polaroid button:focus { outline: none; box-shadow: none; }
+.drawing-wall-app .polaroid button img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; image-rendering: pixelated; }
+/* Selected: the XP blue tint over the picture and a highlighted name, like a selected thumbnail. */
+.drawing-wall-app .polaroid.selected button { border-color: var(--xp-selection); }
+.drawing-wall-app .polaroid.selected button img { opacity: .72; }
+.drawing-wall-app .polaroid.selected button { background: var(--xp-selection); }
+.drawing-wall-app .polaroid figcaption { padding: 7px 0 9px; text-align: center; }
+.drawing-wall-app .polaroid .artist { display: flex; align-items: center; justify-content: center; gap: 5px; overflow-wrap: anywhere; font: 14px/1.35 var(--dw-comic); color: #222; }
+.drawing-wall-app .polaroid .artist span { min-width: 0; padding: 0 2px; }
+.drawing-wall-app .polaroid.selected .artist-name { background: var(--xp-selection); color: #fff; }
+.drawing-wall-app .polaroid button:focus-visible + figcaption .artist-name { outline: 1px dotted #000; outline-offset: 1px; }
+.drawing-wall-app .drawing-date { display: block; margin-top: 1px; color: #5f5a4c; font: 11px/1.4 var(--dw-comic); }
+.drawing-wall-app .visitor-flag { display: inline-block; flex-shrink: 0; width: 16px; height: 12px; vertical-align: middle; object-fit: contain; }
+
+/* Windows Picture and Fax Viewer mode (base styles are shared with My Pictures). */
+.drawing-wall-app .dw-viewer { flex: 1 1 auto; min-height: 0; height: auto; }
+.drawing-wall-app .dw-viewer .pic-viewer-img { image-rendering: pixelated; box-shadow: none; border: 1px solid #808080; }
+.drawing-wall-app .dw-viewer .pic-viewer-caption { max-height: 30%; overflow: auto; }
+.drawing-wall-app .dw-viewer-credit { display: flex; align-items: center; justify-content: center; gap: 5px; overflow-wrap: anywhere; }
+.drawing-wall-app .dw-viewer-message { margin-top: 3px; font: 13px/1.4 var(--dw-comic); white-space: pre-wrap; overflow-wrap: anywhere; color: #222; }
+
+/* Status bar: text on the left, sunken panes on the right. */
+.drawing-wall-app .dw-status-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.drawing-wall-app .dw-status-panes { display: inline-flex; flex-shrink: 0; gap: 8px; }
+.drawing-wall-app .dw-status-panes .xp-statusbar-pane { border-left: 1px solid var(--xp-panel-border, #c9c5b4); padding-left: 8px; }
+.drawing-wall-app .dw-count:empty { display: none; }
+
+@media (max-width: 600px) {
+  .drawing-wall-app .wood-frame { padding: 6px; }
+  .drawing-wall-app .cork-board { padding: 24px 8px 12px; }
+  .drawing-wall-app .ie-addressbar { display: none; }
+  .drawing-wall-app .dw-status-panes .xp-statusbar-pane:last-child { display: none; }
+}

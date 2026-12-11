@@ -9,6 +9,7 @@ Interactive Windows XP desktop shell (`site/`) backed by a Python standard-libra
 - **Notepad (`about.txt`)** — About bio and quick links
 - **Internet Explorer 6** — Guestbook supporting text messages and MS Paint doodles (SQLite-backed API)
 - **Outlook Express** — Markdown blog reader with folders, categories, and tags
+- **Drawing Wall** - images from the guestbook with at least two favorites
 - **My Pictures & Picture and Fax Viewer** — Filmstrip/thumbnail photo gallery with zoom and slideshow
 - **Windows Media Player 9** — Audio player with playlist, visualizer, and local audio file playback
 - **MS Paint** — Pixel/canvas drawing app with export and direct Guestbook doodle submission
@@ -168,6 +169,30 @@ References:
 - https://developers.cloudflare.com/use-cases/solutions/stop-malicious-bots/
 - https://developers.cloudflare.com/waf/rate-limiting-rules/
 - https://developers.google.com/search/docs/crawling-indexing/robots/intro
+
+## Friends’ Drawing Wall
+
+The **Drawing Wall** desktop icon and Start menu item open a small XP application
+window within the desktop, with dragging, resizing, minimizing, and a taskbar entry.
+It uses the shared Explorer chrome (menu bar, toolbar, `\\STARSBIT\Guestbook\Drawings`
+address bar, status bar). Its corkboard, a tiled pixel bitmap in a beveled wood frame
+(`site/assets/drawing-wall/`), scatters guestbook drawings as tilted Polaroids with
+pixel pushpins and hard shadows. Each Polaroid follows the drawing’s proportions and
+shows the visitor’s flag, name and date in Comic Sans. The heading reads “Made by visitors”.
+Hidden or unknown countries use the same generic flag as the guestbook. Click a drawing
+to select it and double-click (tap on touch, or Enter) to open it in the Windows Picture
+and Fax Viewer. There, ←/→ step through the drawings and Escape, Backspace or **Back**
+return to the wall. **Arrange** gives the board a new layout and F5 refreshes.
+Placement adapts to mobile and stays stable between automatic refreshes.
+
+Only drawings with at least two favorites (likes) appear. The app refreshes
+every 30 seconds while visible and when returning to the tab, with a manual
+Refresh button. Entries leave the board if they drop below two likes or are
+deleted. My Pictures keeps its original photo gallery and wallpapers.
+
+`GET /api/drawings?limit=50&offset=0` uses the guestbook response format, filtering
+before pagination and counting only qualifying drawings. The board reads further
+pages as needed; there is no manual copying or curation.
 
 ## Guestbook country flags
 

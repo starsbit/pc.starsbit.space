@@ -115,11 +115,17 @@ class GuestbookStore:
             "country_code": row[8],
         }
 
-    def list_entries(self, limit: int = 20, offset: int = 0, visitor: str = "", sort: str = "recent") -> tuple[list[dict[str, Any]], int]:
+    def list_entries(self, limit: int = 20, offset: int = 0, visitor: str = "", sort: str = "recent", drawings_only: bool = False) -> tuple[list[dict[str, Any]], int]:
         """Return entries sorted before pagination, with newest-first ties."""
         with self._lock:
             assert self._conn is not None
-            total_row = self._conn.execute("SELECT COUNT(*) FROM guestbook_entries").fetchone()
+            where = """
+                WHERE drawing_data_url IS NOT NULL AND drawing_data_url != ''
+                AND (SELECT COUNT(*) FROM favorites
+                     WHERE kind = 'guestbook'
+                     AND post_id = CAST(guestbook_entries.id AS TEXT)) >= 2
+            """ if drawings_only else ""
+            total_row = self._conn.execute(f"SELECT COUNT(*) FROM guestbook_entries {where}").fetchone()
             total = int(total_row[0]) if total_row else 0
             order = "id DESC"
             if sort == "favorites":
@@ -130,6 +136,7 @@ class GuestbookStore:
                 f"""
                 SELECT id, author, website, avatar, mood, message, drawing_data_url, created_at, country_code
                 FROM guestbook_entries
+                {where}
                 ORDER BY {order}
                 LIMIT ? OFFSET ?
                 """,

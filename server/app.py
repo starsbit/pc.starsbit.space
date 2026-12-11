@@ -365,7 +365,7 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             extra_headers={"Cache-Control": "no-store"},
         )
 
-    def _handle_guestbook_list(self, query: str, *, head_only: bool) -> None:
+    def _handle_guestbook_list(self, query: str, *, head_only: bool, drawings_only: bool = False) -> None:
         params = urllib.parse.parse_qs(query, keep_blank_values=True)
         try:
             limit_raw = params.get("limit", ["20"])[0]
@@ -383,7 +383,7 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(HTTPStatus.BAD_REQUEST, "Invalid sort order.")
             return
         visitor, cookie_headers = self._favorite_visitor()
-        entries, total = self.server.store.list_entries(limit=limit, offset=offset, visitor=visitor, sort=sort)
+        entries, total = self.server.store.list_entries(limit=limit, offset=offset, visitor=visitor, sort=sort, drawings_only=drawings_only)
         self._send_json(
             HTTPStatus.OK,
             {
@@ -832,6 +832,10 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             return
         if raw_path == "/api/favorites":
             self._handle_favorites(parsed.query, head_only=head_only)
+            return
+
+        if raw_path == "/api/drawings":
+            self._handle_guestbook_list(parsed.query, head_only=head_only, drawings_only=True)
             return
 
         if raw_path == "/api/guestbook":

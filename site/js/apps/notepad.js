@@ -2,7 +2,7 @@
 import { playClick } from '../sound.js';
 import { recordPageVisit } from '../visits.js';
 
-function createMenu(label, items) {
+export function createMenu(label, items) {
   const wrap = document.createElement('div');
   wrap.className = 'xp-menu-wrap';
 

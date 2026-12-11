@@ -18,6 +18,7 @@ import { createPipes } from './pipes.js';
 
 import { createBlogOutlookApp } from './apps/blog-outlook.js';
 import { createDisplayPropsApp } from './apps/display-props.js';
+import { createDrawingWallApp } from './apps/drawing-wall.js';
 import { createGalleryPicturesApp } from './apps/gallery-pictures.js';
 import { createGuestbookIEApp } from './apps/guestbook-ie.js';
 import { createMusicWmpApp } from './apps/music-wmp.js';
@@ -47,6 +48,7 @@ function boot() {
   wm.registerApp('guestbook', createGuestbookIEApp());
   wm.registerApp('blog', createBlogOutlookApp());
   wm.registerApp('gallery', createGalleryPicturesApp());
+  wm.registerApp('drawing-wall', createDrawingWallApp());
   wm.registerApp('music', createMusicWmpApp());
   wm.registerApp('paint', createPaintApp());
   wm.registerApp('display', createDisplayPropsApp());

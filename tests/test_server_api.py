@@ -715,6 +715,37 @@ class TestServerAPI(unittest.TestCase):
         self.harness.store.set_favorite("guestbook", str(entries[0]["id"]), "b", False)
         self.assertEqual(ids("sort=favorites&limit=2"), [entries[2]["id"], entries[1]["id"]])
 
+    def test_drawing_wall_threshold_pagination_and_removals(self) -> None:
+        entries = [self.harness.store.create_entry(
+            author=f"Artist {i}", website=None, avatar="duck", mood="happy",
+            message="My drawing", drawing_data_url=_make_png_data_url() if i < 4 else None,
+        ) for i in range(5)]
+        # Zero, one, two, and three likes; popular text posts never qualify.
+        for index, count in [(1, 1), (2, 2), (3, 3), (4, 4)]:
+            for visitor in range(count):
+                self.harness.store.set_favorite("guestbook", str(entries[index]["id"]), str(visitor), True)
+
+        def wall(query: str = "") -> dict:
+            status, headers, raw = self.harness.request("GET", f"/api/drawings?{query}")
+            self.assertEqual(status, 200)
+            self.assertIn("no-store", headers["cache-control"])
+            return json.loads(raw)
+
+        data = wall("limit=1")
+        self.assertEqual(data["total"], 2)
+        self.assertEqual(data["entries"][0]["id"], entries[3]["id"])
+        self.assertEqual(data["entries"][0]["favorite_count"], 3)
+        self.assertEqual(wall("limit=1&offset=1")["entries"][0]["id"], entries[2]["id"])
+        self.assertEqual(wall("offset=2")["entries"], [])
+        self.assertEqual(self.harness.request("GET", "/api/drawings?limit=invalid")[0], 400)
+        self.assertEqual(self.harness.request("HEAD", "/api/drawings")[2], b"")
+        self.harness.store.set_favorite("guestbook", str(entries[2]["id"]), "0", False)
+        self.assertEqual(wall()["total"], 1)
+        self.harness.store.set_favorite("guestbook", str(entries[1]["id"]), "new", True)
+        self.assertEqual(wall()["total"], 2)
+        self.harness.store.delete_entry(entries[3]["id"])
+        self.assertEqual([entry["id"] for entry in wall()["entries"]], [entries[1]["id"]])
+
     def test_blog_favorite_summaries(self) -> None:
         _, cookie = self._favorite_blog()
         path = "/api/favorites?kind=blog"
