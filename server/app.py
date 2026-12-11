@@ -25,6 +25,7 @@ from .desktop_feed import recent_commits
 from .rate_limit import InMemoryRateLimiter
 from .turnstile import VerifiedVisitors, verify_turnstile
 from .validation import AuthorNameError, ValidationError, validate_guestbook_payload
+from .countries import COUNTRY_CODES
 
 logger = logging.getLogger(__name__)
 
@@ -613,6 +614,9 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
+        # Trust the same private Cloudflare Tunnel boundary as CF-Connecting-IP.
+        # Never accept a country from the submitted JSON or retain an IP here.
+        country_code = (self.headers.get("CF-IPCountry") or "").strip().upper()
         entry = self.server.store.create_entry(
             author=cleaned["author"],
             website=cleaned["website"],
@@ -620,6 +624,7 @@ class GuestbookRequestHandler(BaseHTTPRequestHandler):
             mood=cleaned["mood"],
             message=cleaned["message"],
             drawing_data_url=cleaned["drawing_data_url"],
+            country_code=country_code if not cleaned["hide_country"] and country_code in COUNTRY_CODES else None,
         )
         self._send_json(HTTPStatus.CREATED, {"entry": entry})
 

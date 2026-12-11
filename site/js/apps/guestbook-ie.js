@@ -328,6 +328,16 @@ export function createGuestbookIEApp() {
       msgInput.placeholder = 'Say hi, share a thought, or add a message to your Paint drawing...';
       msgField.append(msgLabel, msgInput);
 
+      const countryPrivacy = document.createElement('div');
+      countryPrivacy.className = 'gb-country-privacy';
+      const hideCountryInput = document.createElement('input');
+      hideCountryInput.type = 'checkbox';
+      hideCountryInput.id = 'gb-hide-country';
+      const countryPrivacyText = document.createElement('label');
+      countryPrivacyText.htmlFor = hideCountryInput.id;
+      countryPrivacyText.textContent = 'Hide country flag (show a generic flag instead)';
+      countryPrivacy.append(hideCountryInput, countryPrivacyText);
+
       // Honeypot
       const hpInput = document.createElement('input');
       hpInput.type = 'text';
@@ -395,7 +405,7 @@ export function createGuestbookIEApp() {
       paintAttachBtn.textContent = 'Draw in Paint…';
       paintAttachBtn.addEventListener('click', () => openPaintAction());
       drawingActions.append(drawingHelp, paintAttachBtn);
-      form.append(composeTitle, formGrid, msgField, hpInput, drawingActions, attachedPreview, statusBox, actionsRow);
+      form.append(composeTitle, formGrid, msgField, countryPrivacy, hpInput, drawingActions, attachedPreview, statusBox, actionsRow);
 
       const openPaintAction = () => {
         playClick();
@@ -484,6 +494,29 @@ export function createGuestbookIEApp() {
               nameEl.textContent = entry.author;
               head.appendChild(nameEl);
             }
+
+            const flag = document.createElement('img');
+            flag.className = 'gb-entry-flag';
+            flag.width = 16;
+            flag.height = 12;
+            const useGenericFlag = () => {
+              flag.src = 'assets/flags/generic.svg';
+              flag.alt = 'Country not shown';
+              flag.title = 'Country not shown';
+            };
+            if (typeof entry.country_code === 'string' && /^[A-Z]{2}$/.test(entry.country_code)) {
+              flag.src = `assets/flags/${entry.country_code.toLowerCase()}.png`;
+              let countryName = entry.country_code;
+              try {
+                countryName = new Intl.DisplayNames(['en'], { type: 'region' }).of(entry.country_code);
+              } catch { /* Older browsers can use the country code. */ }
+              flag.alt = countryName;
+              flag.title = `Posted from ${countryName} (based on IP location)`;
+              flag.addEventListener('error', useGenericFlag, { once: true });
+            } else {
+              useGenericFlag();
+            }
+            head.appendChild(flag);
 
             const moodInfo = MOOD_LIST.find((m) => m.id === entry.mood);
             const moodTag = document.createElement('span');
@@ -594,6 +627,7 @@ export function createGuestbookIEApp() {
             mood: moodSelect.value,
             message,
             hp: hpInput.value,
+            hide_country: hideCountryInput.checked,
           };
           if (website) payload.website = website;
           if (drawingUrl) payload.drawing_data_url = drawingUrl;

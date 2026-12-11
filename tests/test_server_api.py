@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import http.client
 import json
 import os
+import sqlite3
 import struct
 import tempfile
 import threading
@@ -18,6 +19,7 @@ from typing import Any, Optional
 
 from server.app import create_server
 from server.config import Config
+from server.db import GuestbookStore
 from server.rate_limit import InMemoryRateLimiter
 from server.validation import AuthorNameError, validate_guestbook_payload
 
@@ -451,6 +453,78 @@ class TestServerAPI(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(data["code"], "author_reserved")
 
+    def test_guestbook_country_detection_and_persistence(self) -> None:
+        cases = [(" de ", "DE"), ("US", "US"), ("XX", None), ("T1", None),
+                 ("ZZ", None), ("../de", None), ("", None)]
+        for index, (header, expected) in enumerate(cases):
+            with self.subTest(header=header):
+                status, _, data = self.harness.post_json(
+                    "/api/guestbook",
+                    {"author": "Visitor", "message": "Hello", "country_code": "FR"},
+                    headers={"CF-IPCountry": header, "CF-Connecting-IP": f"198.51.100.{index + 1}"},
+                )
+                self.assertEqual(status, 201)
+                self.assertEqual(data["entry"]["country_code"], expected)
+        self.harness.close()
+        self.harness = ServerTestHarness(self.static_dir, self.data_dir)
+        _, _, raw = self.harness.request("GET", "/api/guestbook")
+        self.assertEqual([e["country_code"] for e in json.loads(raw)["entries"]],
+                         [expected for _, expected in reversed(cases)])
+
+    def test_guestbook_country_migrates_existing_database(self) -> None:
+        path = self.data_dir / "legacy.db"
+        with sqlite3.connect(path) as conn:
+            conn.execute("""CREATE TABLE guestbook_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL, website TEXT,
+                avatar TEXT NOT NULL, mood TEXT NOT NULL, message TEXT NOT NULL,
+                drawing_data_url TEXT, created_at TEXT NOT NULL)""")
+            conn.execute("""INSERT INTO guestbook_entries VALUES
+                (1, 'Old visitor', NULL, 'duck', 'happy', 'Hello', NULL, '2026-12-01T00:00:00Z')""")
+        # Reopening also verifies migration is idempotent.
+        for _ in range(2):
+            store = GuestbookStore(path)
+            try:
+                entries, total = store.list_entries()
+                self.assertEqual(total, 1)
+                self.assertEqual(entries[0]["message"], "Hello")
+                self.assertIsNone(entries[0]["country_code"])
+            finally:
+                store.close()
+
+    def test_guestbook_hidden_country_is_not_stored(self) -> None:
+        status, _, data = self.harness.post_json(
+            "/api/guestbook",
+            {"author": "Private visitor", "message": "Hello", "hide_country": True},
+            headers={"CF-IPCountry": "DE"},
+        )
+        self.assertEqual(status, 201)
+        self.assertIsNone(data["entry"]["country_code"])
+        entries, _ = self.harness.store.list_entries()
+        self.assertIsNone(entries[0]["country_code"])
+
+    def test_guestbook_country_privacy_migration_runs_once(self) -> None:
+        path = self.data_dir / "before-privacy.db"
+        store = GuestbookStore(path)
+        entry = store.create_entry(author="Visitor", website=None, avatar="duck", mood="happy",
+                                   message="Hello", drawing_data_url=None, country_code="DE")
+        store.close()
+        # Simulate the country-aware schema before the privacy option was added.
+        with sqlite3.connect(path) as conn:
+            conn.execute("PRAGMA user_version = 0")
+        store = GuestbookStore(path)
+        self.assertIsNone(store.list_entries()[0][0]["country_code"])
+        store.create_entry(author="New visitor", website=None, avatar="duck", mood="happy",
+                           message="Hello", drawing_data_url=None, country_code="JP")
+        store.close()
+        store = GuestbookStore(path)
+        try:
+            entries, _ = store.list_entries()
+            self.assertEqual(entries[0]["country_code"], "JP")
+            self.assertEqual(entries[1]["id"], entry["id"])
+            self.assertIsNone(entries[1]["country_code"])
+        finally:
+            store.close()
+
     def test_guestbook_crud_pagination_and_persistence(self) -> None:
         status, headers, raw = self.harness.request("GET", "/api/guestbook")
         self.assertEqual(status, 200)
@@ -530,6 +604,7 @@ class TestServerAPI(unittest.TestCase):
 
     def test_validation_rejections_and_size_limits(self) -> None:
         cases: list[tuple[str, dict[str, Any]]] = [
+            ("hide country must be boolean", {"author": "Ada", "message": "hi", "hide_country": "false"}),
             ("missing author", {"message": "hi"}),
             ("author too long", {"author": "a" * 33, "message": "hi"}),
             ("message too long", {"author": "Ada", "message": "x" * 501}),

@@ -172,6 +172,10 @@ def validate_guestbook_payload(
         if not isinstance(hp, str) or hp != "":
             raise ValidationError("Invalid submission.")
 
+    hide_country = data.get("hide_country", False)
+    if not isinstance(hide_country, bool):
+        raise ValidationError("Hide country must be a boolean.")
+
     raw_author = data.get("author")
     if not isinstance(raw_author, str):
         raise ValidationError("Author is required.")
@@ -235,4 +239,5 @@ def validate_guestbook_payload(
         "mood": mood,
         "message": message,
         "drawing_data_url": drawing_data_url,
+        "hide_country": hide_country,
     }

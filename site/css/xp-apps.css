@@ -507,6 +507,21 @@ button.gb-avatar-opt.selected:active:not(:disabled) {
   color: #154091;
 }
 
+.gb-entry-flag {
+  width: 16px;
+  height: 12px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.gb-country-privacy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #334b70;
+}
+
 .gb-entry-mood {
   font-size: 10px;
   padding: 1px 6px;

@@ -169,6 +169,29 @@ References:
 - https://developers.cloudflare.com/waf/rate-limiting-rules/
 - https://developers.google.com/search/docs/crawling-indexing/robots/intro
 
+## Guestbook country flags
+
+New entries store a country code from Cloudflare's `CF-IPCountry` request header
+and show a locally hosted 16×12 flag beside the author, with a country tooltip.
+The form's **Hide country flag** checkbox sends `hide_country: true`; the server
+then stores no country and shows a generic gray flag instead. The choice stays
+selected for further posts in the same open guestbook window.
+Enable **Network → IP Geolocation** for the Cloudflare zone:
+https://developers.cloudflare.com/network/ip-geolocation/
+Keep the origin private behind the Tunnel, as with `CF-Connecting-IP`; direct
+clients could otherwise forge the header. The country reflects the posting IP's
+location (including VPN exit locations), not nationality. Only the country code
+is saved for this feature, not the IP address. Country fields in post JSON are
+ignored. Missing/unknown/Tor codes show the generic flag and do not prevent posting.
+
+Existing SQLite databases migrate automatically on startup. A one-time privacy
+migration clears country codes on all existing entries so they show the generic
+flag. Later restarts preserve country choices on new entries. The public API adds
+`country_code` (uppercase code or `null`) to each entry.
+
+Flag assets live in `site/assets/flags/`. Source, usage terms, and refresh
+instructions are in that directory's README.
+
 ## Guestbook names and owner identity
 
 Public submissions reserve `stars` and `starsbit` for the owner. Staff/system names

@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS guestbook_entries (
     mood TEXT NOT NULL,
     message TEXT NOT NULL,
     drawing_data_url TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    country_code TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_guestbook_id_desc ON guestbook_entries(id DESC);
 CREATE TABLE IF NOT EXISTS favorites (
@@ -55,6 +56,15 @@ class GuestbookStore:
             if not is_memory:
                 conn.execute("PRAGMA journal_mode=WAL;")
             conn.executescript(_SCHEMA_SQL)
+            # Existing entries predate country detection; keep their location unknown.
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(guestbook_entries)")}
+            if "country_code" not in columns:
+                conn.execute("ALTER TABLE guestbook_entries ADD COLUMN country_code TEXT")
+            # One-time privacy migration: all pre-option posts use the generic flag.
+            # Mark it complete so later restarts preserve new posters' choices.
+            if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+                conn.execute("UPDATE guestbook_entries SET country_code = NULL")
+                conn.execute("PRAGMA user_version = 1")
             conn.commit()
             return conn
         except Exception:
@@ -102,6 +112,7 @@ class GuestbookStore:
             "message": row[5],
             "drawing_data_url": row[6],
             "created_at": row[7],
+            "country_code": row[8],
         }
 
     def list_entries(self, limit: int = 20, offset: int = 0, visitor: str = "", sort: str = "recent") -> tuple[list[dict[str, Any]], int]:
@@ -117,7 +128,7 @@ class GuestbookStore:
                     AND post_id = CAST(guestbook_entries.id AS TEXT)) DESC, id DESC"""
             rows = self._conn.execute(
                 f"""
-                SELECT id, author, website, avatar, mood, message, drawing_data_url, created_at
+                SELECT id, author, website, avatar, mood, message, drawing_data_url, created_at, country_code
                 FROM guestbook_entries
                 ORDER BY {order}
                 LIMIT ? OFFSET ?
@@ -138,6 +149,7 @@ class GuestbookStore:
         mood: str,
         message: str,
         drawing_data_url: Optional[str],
+        country_code: Optional[str] = None,
     ) -> dict[str, Any]:
         """Insert a validated guestbook entry and return its serialized representation."""
         created_at = (
@@ -151,10 +163,10 @@ class GuestbookStore:
             cursor = self._conn.execute(
                 """
                 INSERT INTO guestbook_entries
-                    (author, website, avatar, mood, message, drawing_data_url, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (author, website, avatar, mood, message, drawing_data_url, created_at, country_code)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (author, website, avatar, mood, message, drawing_data_url, created_at),
+                (author, website, avatar, mood, message, drawing_data_url, created_at, country_code),
             )
             self._conn.commit()
             entry_id = int(cursor.lastrowid)
@@ -167,6 +179,7 @@ class GuestbookStore:
                 "message": message,
                 "drawing_data_url": drawing_data_url,
                 "created_at": created_at,
+                "country_code": country_code,
             }
 
     def delete_entry(self, entry_id: int) -> bool:
