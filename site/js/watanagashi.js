@@ -1,6 +1,10 @@
 // A quiet visit to Hinamizawa, with time to hear the silence between cicadas.
 import { getPrefs, on } from './store.js';
 
+export function isWatanagashi(date = new Date()) {
+  return date.getMonth() === 5;
+}
+
 export function createCicadaLoop(audio, {
   random = Math.random,
   setTimer = setTimeout,
@@ -74,12 +78,18 @@ export function initHigurashi() {
   const cicadas = createCicadaLoop(audio);
   let active = false;
   let due = false;
+  let manual = false;
 
   function syncAudio() {
     cicadas.setEnabled(active && !document.hidden && getPrefs().soundEnabled !== false);
   }
-  function start() {
+  function start(manually = true) {
     clearTimeout(onset);
+    if (!manually && !isWatanagashi()) {
+      due = false;
+      return;
+    }
+    manual = manually;
     due = true;
     if (active || document.hidden) return;
     active = true;
@@ -96,7 +106,7 @@ export function initHigurashi() {
     syncAudio();
   }
   function visibilityChanged() {
-    if (due && !active && !document.hidden) start();
+    if (due && !active && !document.hidden) start(manual);
     syncAudio();
   }
   function keydown(event) {
@@ -105,7 +115,9 @@ export function initHigurashi() {
   }
   const retryAudio = () => cicadas.retry();
   const unsubscribe = on('sound-change', syncAudio);
-  const onset = setTimeout(start, 120000 + Math.random() * 120000);
+  const onset = isWatanagashi()
+    ? setTimeout(() => start(false), 120000 + Math.random() * 120000)
+    : null;
   document.addEventListener('visibilitychange', visibilityChanged);
   window.addEventListener('pointerdown', retryAudio);
   window.addEventListener('keydown', keydown);

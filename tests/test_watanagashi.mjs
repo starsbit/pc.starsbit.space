@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCicadaLoop } from '../site/js/watanagashi.js';
+import { createCicadaLoop, isWatanagashi } from '../site/js/watanagashi.js';
 
 class AudioStub extends EventTarget {
   plays = 0;
@@ -88,4 +88,13 @@ test('a rejected play attempt cannot restart audio after the effect has stopped'
   loop.retry();
   assert.equal(audio.plays, 1);
   loop.destroy();
+});
+
+
+test('automatic Watanagashi season includes June 1–30 only in local time', () => {
+  assert.equal(isWatanagashi(new Date(2026, 4, 31, 23, 59, 59)), false);
+  assert.equal(isWatanagashi(new Date(2026, 5, 1)), true);
+  assert.equal(isWatanagashi(new Date(2026, 5, 30, 23, 59, 59)), true);
+  assert.equal(isWatanagashi(new Date(2026, 6, 1)), false);
+  assert.equal(isWatanagashi(new Date(2026, 11, 11)), false);
 });
